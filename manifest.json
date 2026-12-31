@@ -1,0 +1,17 @@
+{
+  "name": "Scrick",
+  "short_name": "Scrick",
+  "description": "Scrick — লাইভ ক্রিকেট ও ফুটবল স্কোরিং ও টিভি ব্রডকাস্ট স্টুডিও",
+  "lang": "bn",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6F5F0",
+  "theme_color": "#18181B",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
