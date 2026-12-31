@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "BroadcastRoom": {
+      "title": "Broadcast Room",
+      "description": "Real-time live match scoring and broadcast overlay state synchronized between the authenticated scorer and PRISM/CameraFi/OBS transparent browser overlays.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the scorer who owns and controls this broadcast room (immutable).",
+          "maxLength": 128
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "When true, non-interactive broadcast overlays (PRISM Live Studio, CameraFi, OBS) can read this single room by exact 8-digit room code."
+        },
+        "payload": {
+          "type": "string",
+          "description": "JSON-serialized match, theme, remote TV popup card, sponsor text, and compact team logo state.",
+          "maxLength": 250000
+        },
+        "fxLabel": {
+          "type": "string",
+          "description": "Optional celebration animation trigger label (4, 6, OUT, GOAL) or empty string.",
+          "maxLength": 32
+        },
+        "fxId": {
+          "type": "string",
+          "description": "Unique identifier for deduplicating celebration animation triggers or empty string.",
+          "maxLength": 64
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Ephemeral client session identifier to avoid echo loops.",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when the room was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp of the latest score or graphics update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "isPublic",
+        "payload",
+        "fxLabel",
+        "fxId",
+        "senderId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": "BroadcastRoom",
+      "description": "Live broadcast room keyed by an 8-digit numeric room code."
+    }
+  }
+}

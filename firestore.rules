@@ -1,0 +1,88 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection rooms (ID: 8-digit numeric string ^[0-9]{8}$) ->
+//   ownerId: string (required, immutable, 1..128 chars, equals request.auth.uid on create)
+//   isPublic: bool (required; enables single-doc read by exact room ID for PRISM/CameraFi/OBS overlays)
+//   payload: string (required, 0..250000 chars, serialized match/overlay state)
+//   fxLabel: string (required, 0..32 chars)
+//   fxId: string (required, 0..64 chars)
+//   senderId: string (required, 1..32 chars)
+//   createdAt: timestamp (required, immutable)
+//   updatedAt: timestamp (required)
+//
+// Access Matrix:
+// Collection rooms ->
+//   get: non-existent 8-digit room IDs (so pre-write overlays & create checks receive snap.exists() == false), public rooms (resource.data.isPublic == true) by exact room ID, or authenticated owner
+//   list: authenticated owner only (resource.data.ownerId == request.auth.uid); prevents room enumeration
+//   create: authenticated user only; roomId must be 8 digits; ownerId == request.auth.uid; server timestamps (request.time); full schema & size validation
+//   update: authenticated owner only (resource.data.ownerId == request.auth.uid); ownerId & createdAt immutable; updatedAt == request.time; full schema & size validation
+//   delete: authenticated owner only (resource != null && resource.data.ownerId == request.auth.uid)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidRoom(data) {
+      return hasRequiredFields(data, ['ownerId', 'isPublic', 'payload', 'fxLabel', 'fxId', 'senderId', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields(data, ['ownerId', 'isPublic', 'payload', 'fxLabel', 'fxId', 'senderId', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.isPublic is bool
+        && data.payload is string
+        && data.payload.size() <= 250000
+        && data.fxLabel is string
+        && data.fxLabel.size() <= 32
+        && data.fxId is string
+        && data.fxId.size() <= 64
+        && data.senderId is string
+        && data.senderId.size() >= 1
+        && data.senderId.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if (resource == null && roomId.matches('^[0-9]{8}$'))
+        || (resource != null
+          && (resource.data.get('isPublic', false) == true
+            || (isAuthenticated() && resource.data.get('ownerId', '') == request.auth.uid)));
+
+      allow list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && roomId.matches('^[0-9]{8}$')
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidRoom(request.resource.data);
+
+      allow update: if isAuthenticated()
+        && resource != null
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidRoom(request.resource.data);
+
+      allow delete: if isAuthenticated()
+        && resource != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}

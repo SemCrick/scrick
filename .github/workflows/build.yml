@@ -16,7 +16,7 @@ jobs:
       - name: Create Capacitor project
         run: |
           mkdir -p www
-          cp index.html brand-config.js brand-logo.png cricket-engine.js cricket-visuals.js broadcast-overlays.js manifest.json sw.js icon-192.png icon-512.png www/
+          cp index.html brand-config.js brand-logo.png firebase-applet-config.json firebase-sync.js cricket-engine.js cricket-visuals.js broadcast-overlays.js manifest.json sw.js icon-192.png icon-512.png www/
           cp -r fonts www/
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6

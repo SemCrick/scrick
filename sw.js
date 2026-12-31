@@ -1,9 +1,11 @@
-const C = 'scrick-v10';
+const C = 'scrick-v11';
 const CORE_ASSETS = [
   './',
   'index.html',
   'brand-config.js',
   'brand-logo.png',
+  'firebase-applet-config.json',
+  'firebase-sync.js',
   'cricket-engine.js',
   'cricket-visuals.js',
   'broadcast-overlays.js',
@@ -34,7 +36,13 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const r = e.request;
-  if (r.method !== 'GET' || r.url.includes('firebasedatabase.app')) return;
+  if (
+    r.method !== 'GET' ||
+    r.url.includes('firebasedatabase.app') ||
+    r.url.includes('firestore.googleapis.com') ||
+    r.url.includes('identitytoolkit.googleapis.com') ||
+    r.url.includes('securetoken.googleapis.com')
+  ) return;
   // Skip range requests (e.g. MP4 video streaming) from cache puts
   if (r.headers.has('range')) return;
   e.respondWith(

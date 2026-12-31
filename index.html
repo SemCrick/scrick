@@ -211,6 +211,7 @@ body.ov-mode #ovwrap{display:flex}
 <script src="cricket-engine.js"></script>
 <script src="cricket-visuals.js"></script>
 <script src="broadcast-overlays.js"></script>
+<script type="module" src="firebase-sync.js"></script>
 <script>
 const BRAND=window.SCRICK_BRAND||{name:'Scrick',liveTag:'SCRICK LIVE',logo:'./brand-logo.png',defaultTheme:'ipl_pro',syncDb:''};
 const URLP=new URLSearchParams(location.search);
@@ -661,6 +662,17 @@ function act(a,d){
  case'livehelp':liveGuide('prism');break;
  case'lg':liveGuide(d.v);break;
  case'studio':broadcastSheet();break;
+ case'fbsignin':{
+  if(!window.ScrickCloud){toast('Firebase লোড হচ্ছে…');break}
+  window.ScrickCloud.signIn().then(u=>{if(u){toast('Google সাইন ইন সফল: '+(u.displayName||u.email));if(room)syncStart(room,true);broadcastSheet()}}).catch(err=>{
+   const c=err&&err.code||'';
+   if(c==='auth/popup-blocked'||c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'||c==='auth/unauthorized-domain'||window.self!==window.top){
+    const u=(err&&err.standaloneUrl)||location.href;
+    sheet('🔐 ব্রাউজারে খুলে সাইন ইন করুন',`<p class='note'>এই প্রিভিউ/পপ-আপে Google সাইন ইন ব্লক হয়েছে (${esc(c||'embedded')})। নিচের লিংকে ট্যাপ করে আলাদা ব্রাউজার ট্যাবে খুলে সাইন ইন করুন:</p><a class='go' style='display:block;text-align:center;line-height:54px;text-decoration:none' href='${esc(u)}' target='_blank' rel='noopener noreferrer'>Open in Browser to Sign In</a><button class='pk' style='margin-top:8px;text-align:center' data-a='studio'>ফিরে যান</button>`);
+   }else{toast('সাইন ইন ব্যর্থ: '+(err&&err.message?err.message:c))}
+  });
+  break}
+ case'fbsignout':{if(window.ScrickCloud)window.ScrickCloud.signOut().then(()=>{syncStop();broadcastSheet();toast('সাইন আউট হয়েছে')});break}
  case'spnsave':{LS('scrick_sponsor',($('#spn_in')?.value||'').trim());if(typeof push==='function')push();broadcastSheet();toast('স্পন্সর টেক্সট সেভ হয়েছে');break}
  case'dbsave':{const v=($('#db_in')?.value||'').trim().replace(/\/+$/,'');LS('scrick_sync_db',v);if(room){const c=room;syncStart(c,true)}broadcastSheet();toast(v?'নিজস্ব Firebase URL সেভ হয়েছে':'ডিফল্ট ডেটাবেস চালু');break}
  case'remgfx':{gfxMode=gfxMode===d.v?'':d.v;const gb=$('#gf');if(gb){gb.classList.toggle('hot',!!gfxMode);gb.textContent=gfxMode?'✕ গ্রাফিক্স':'🎬 গ্রাফিক্স'}if(typeof push==='function')push();broadcastSheet();toast(gfxMode?'টিভি গ্রাফিক্স লাইভ চালু':'টিভি গ্রাফিক্স বন্ধ');break}
@@ -1040,10 +1052,11 @@ fload();setInterval(()=>{const c=$('#fclk');if(c&&SPORT=='f')c.textContent=fclk(
 load();if(!OV_MODE){render();if(!LS('cricket_mode'))welcome()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 new MutationObserver(()=>{if(!$('#sh').classList.contains('o'))document.querySelectorAll('#sc video').forEach(v=>v.pause())}).observe($('#sh'),{attributes:true,attributeFilter:['class']});
-/* ---------- Scrick Real-Time Broadcast Sync & PRISM/OBS Transparent Ticker Engine ---------- */
+/* ---------- Scrick Real-Time Broadcast Sync (Firebase Firestore Enterprise + PRISM/OBS Transparent Ticker) ---------- */
 const getSyncDb=()=>((OV_MODE&&URLP.get('db'))||LS('scrick_sync_db')||window.SYNC_DB||BRAND.syncDb||'').replace(/\/+$/,'');
+const useFirestore=()=>!getSyncDb()&&!!(window.ScrickCloud&&window.ScrickCloud.isReady());
 const ME=Math.random().toString(36).slice(2,9);
-let room='',es=null,sent='',ready=false,busy=false,fxOut=null,fxSeen=null,online2=false,ovThemeKey='',ovFootThemeKey='',ovRaf=0;
+let room='',es=null,fsUnsub=null,sent='',ready=false,busy=false,fxOut=null,fxSeen=null,online2=false,ovThemeKey='',ovFootThemeKey='',ovRaf=0;
 const BC=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('scrick_live'):null;
 if(BC){BC.onmessage=e=>{if(e.data&&e.data.d)apply(e.data)}}
 function compactLogos(){try{const s=JSON.stringify(LGS||{});return s.length<160000?LGS:undefined}catch(e){return undefined}}
@@ -1072,8 +1085,19 @@ async function push(){
  const d=snap(),fx=fxOut;
  if(d===sent&&!fx)return;
  if(BC)try{BC.postMessage({d,fx:fx||null,from:ME,at:Date.now()})}catch(e){}
+ if(!room||!ready){return}
+ if(useFirestore()){
+  if(!window.ScrickCloud.getUser()){mark2(false);return}
+  busy=true;
+  try{
+   await window.ScrickCloud.writeRoom(room,d,fx||null,ME);
+   sent=d;if(fxOut===fx)fxOut=null;mark2(true);
+  }catch(e){mark2(false)}
+  busy=false;
+  return;
+ }
  const u=roomUrl();
- if(!room||!ready||!u){sent=d;if(fxOut===fx)fxOut=null;return}
+ if(!u){sent=d;if(fxOut===fx)fxOut=null;return}
  busy=true;
  try{const r=await fetch(u,{method:'PUT',body:JSON.stringify({d,fx:fx||null,from:ME,at:Date.now()})});if(!r.ok)throw 0;sent=d;if(fxOut===fx)fxOut=null;mark2(true)}catch(e){mark2(false)}busy=false
 }
@@ -1110,14 +1134,33 @@ function mark2(ok){
  online2=ok;
  const b=$('#sync');if(!b)return;
  b.style.display=room&&!OV_MODE?'block':'none';
- const hasDb=!!getSyncDb();
- b.textContent=(!hasDb?'⚪ লোকাল রুম: ':(ok?'🟢 লাইভ রুম: ':'🔴 রুম: '))+room;
+ const fs=useFirestore(),hasDb=fs||!!getSyncDb(),authed=!fs||!!(window.ScrickCloud&&window.ScrickCloud.getUser());
+ b.textContent=(!hasDb?'⚪ লোকাল রুম: ':(!authed?'🔐 সাইন ইন করুন · রুম: ':(ok?'🟢 লাইভ রুম: ':'🟡 রুম: ')))+room;
 }
-function syncStop(){if(es)es.close();es=null;room='';ready=false;sent='';fxOut=null;try{if(!OV_MODE)sessionStorage.removeItem('room2')}catch(e){}mark2(false)}
+function syncStop(){
+ if(es){es.close();es=null}
+ if(fsUnsub){try{fsUnsub()}catch(e){}fsUnsub=null}
+ room='';ready=false;sent='';fxOut=null;
+ try{if(!OV_MODE)sessionStorage.removeItem('room2')}catch(e){}
+ mark2(false)
+}
 function syncStart(code,host){
  syncStop();room=code;ready=!!host;
  try{if(!OV_MODE)sessionStorage.setItem('room2',code)}catch(e){}
  mark2(false);
+ if(useFirestore()){
+  fsUnsub=window.ScrickCloud.subscribeRoom(
+   code,
+   data=>{
+    if(!data){if(!ready&&!OV_MODE){syncStop();toast('এই কোডে কোনো ম্যাচ পাওয়া যায়নি')}return}
+    apply(data);
+   },
+   ok=>mark2(ok),
+   ()=>{mark2(false)}
+  );
+  if(host&&window.ScrickCloud.getUser())push();
+  return;
+ }
  const u=roomUrl();
  if(!u)return;
  es=new EventSource(u);
@@ -1151,14 +1194,21 @@ function broadcastSheet(){
  const curTh=th();
  const gfxBtns=[['vs','🆚 VS কার্ড'],['part','🤝 পার্টনারশিপ'],['card','📋 স্কোরকার্ড'],['mvp','🏆 MVP কার্ড']];
  const curDb=LS('scrick_sync_db')||'';
- const hasDb=!!getSyncDb();
+ const fs=useFirestore();
+ const user=window.ScrickCloud?window.ScrickCloud.getUser():null;
+ const hasDb=fs||!!getSyncDb();
+ const statusTxt=fs?(user?(online2?'🟢 Firebase লাইভ সিঙ্ক চালু':'🟡 কানেক্ট হচ্ছে…'):'🔐 Google সাইন ইন প্রয়োজন'):(hasDb?(online2?'🟢 RTDB লাইভ সিঙ্ক চালু':'🟡 কানেক্ট হচ্ছে…'):'⚪ লোকাল সিঙ্ক');
+ const authCard=fs?(user
+  ?`<div style='display:flex;align-items:center;justify-content:space-between;background:var(--s);padding:8px 12px;border-radius:10px;border:1px solid var(--ln);margin-bottom:8px;gap:8px'><span style='font-size:13px;overflow:hidden;text-overflow:ellipsis'>🔥 <b>${esc(user.displayName||user.email||'Signed In')}</b><br><small style='color:var(--mu)'>Firebase Firestore (scrick-db) সংযুক্ত</small></span><button style='min-height:34px;padding:0 10px;font-size:12px;background:var(--s2)' data-a='fbsignout'>সাইন আউট</button></div>`
+  :`<div class='fh-warn' style='margin-bottom:8px'><b>অনলাইন লাইভ সিঙ্ক চালু করতে Google দিয়ে সাইন ইন করুন:</b><br>শুধু স্কোরারকে একবার সাইন ইন করতে হবে — PRISM / OBS ওভারলে লিংকে কোনো লগইন লাগবে না!</div><button class='go' style='margin-top:0;margin-bottom:10px;min-height:48px;font-size:15px' data-a='fbsignin'>🔐 Google দিয়ে সাইন ইন করুন</button>`
+ ):'';
  sheet('📡 Scrick লাইভ ব্রডকাস্ট স্টুডিও',`
   <p class='note'>এই <b>Transparent Ticker URL</b>-টি <b>PRISM Live Studio (Web Widget)</b>, <b>CameraFi Live (Web Overlay)</b> বা <b>OBS Studio (Browser Source 1280×720)</b>-এ বসালেই Facebook Live-এ সরাসরি স্কোরবোর্ড চলবে।</p>
+  ${authCard}
   <div style='display:flex;align-items:center;justify-content:space-between;background:var(--s);padding:8px 12px;border-radius:10px;border:1px solid var(--ln);margin-bottom:8px'>
    <span>রুম কোড: <b style='font-family:"Barlow Condensed";font-size:22px;color:var(--ink);letter-spacing:2px;margin-left:6px'>${code}</b></span>
-   <span style='font-size:12px;font-weight:700;color:${!hasDb?'var(--mu)':online2?'var(--g)':'var(--red)'}'>${!hasDb?'⚪ লোকাল সিঙ্ক (DB সেট করুন)':online2?'🟢 লাইভ সিঙ্ক চালু':'🟡 কানেক্ট হচ্ছে…'}</span>
+   <span style='font-size:12px;font-weight:700;color:${online2&&(!fs||user)?'var(--g)':'var(--mu)'}'>${statusTxt}</span>
   </div>
-  ${!hasDb?`<div class='fh-warn'><b>২ ডিভাইস / PRISM রিমোট সিঙ্কের জন্য:</b> নিচে আপনার ফ্রি Firebase Realtime Database URL সেভ করুন। (একই ব্রাউজারে লাইভ প্রিভিউ এখনই চলবে।)</div>`:''}
   <label style='margin-top:4px'>Transparent Ticker URL (PRISM / CameraFi / OBS)</label>
   <div class='url-box'>${esc(url)}</div>
   <div style='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px'>
@@ -1176,9 +1226,9 @@ function broadcastSheet(){
   ${gfxMode?`<button class='pk' style='text-align:center;background:var(--red);color:#fff;font-weight:700' data-a='remgfx' data-v='${gfxMode}'>✕ পপ-আপ কার্ড বন্ধ করুন</button>`:''}
   <label>🏷️ স্পন্সর / চ্যানেল ব্যাজ (টপ-লেফটে দেখাবে, ঐচ্ছিক)</label>
   <div style='display:flex;gap:8px'><input id='spn_in' value='${esc(LS('scrick_sponsor')||BRAND.defaultSponsor||'')}' placeholder='যেমন: Powered by Scrick · Dhaka'><button style='padding:0 16px;background:var(--ink);color:#fff;font-weight:700' data-a='spnsave'>সেভ</button></div>
-  <details ${!hasDb?'open':''} style='margin-top:12px;background:var(--s);padding:8px 12px;border-radius:10px;border:1px solid var(--ln)'>
-   <summary style='cursor:pointer;font-size:13px;font-weight:700;color:var(--ink)'>⚙️ রিমোট সিঙ্ক: আপনার ফ্রি Firebase Realtime DB URL</summary>
-   <p class='note' style='margin-top:6px'>console.firebase.google.com থেকে ফ্রি Realtime Database (Singapore asia-southeast1) বানিয়ে URL এখানে সেভ করলেই অন্য ফোন/PRISM/OBS-এ রিয়েল-টাইম সিঙ্ক হবে।</p>
+  <details style='margin-top:12px;background:var(--s);padding:8px 12px;border-radius:10px;border:1px solid var(--ln)'>
+   <summary style='cursor:pointer;font-size:13px;font-weight:700;color:var(--ink)'>⚙️ অ্যাডভান্সড: বিকল্প Firebase RTDB URL (ঐচ্ছিক)</summary>
+   <p class='note' style='margin-top:6px'>ডিফল্টভাবে Scrick-এর নিজস্ব Firebase Firestore (scrick-db) চালু আছে। আলাদা Realtime Database URL ব্যবহার করতে চাইলে এখানে বসান।</p>
    <div style='display:flex;gap:8px'><input id='db_in' value='${esc(curDb)}' placeholder='https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app'><button style='padding:0 14px;background:var(--ink);color:#fff;font-weight:700' data-a='dbsave'>সেভ</button></div>
   </details>
   <div style='display:flex;gap:8px;margin-top:12px'>
@@ -1189,7 +1239,7 @@ function broadcastSheet(){
  `);
  const sb=$('#bs_sync');if(sb)sb.onclick=syncSheet;
 }
-function syncSheet(){const code=room?`<p style='font-size:34px;text-align:center;letter-spacing:4px;margin:8px 0;color:var(--cyan)'><b>${room}</b></p><p>এই কোডটা অন্য ফোনে দিন অথবা <b>📡 লাইভ লিংক</b> থেকে PRISM/OBS URL কপি করুন।</p><button class='go' id='s2x'>সংযোগ বন্ধ করুন</button>`
+function syncSheet(){const code=room?`<p style='font-size:34px;text-align:center;letter-spacing:4px;margin:8px 0;color:var(--ink)'><b>${room}</b></p><p>এই কোডটা অন্য ফোনে দিন অথবা <b>📡 লাইভ লিংক</b> থেকে PRISM/OBS URL কপি করুন।</p><button class='go' id='s2x'>সংযোগ বন্ধ করুন</button>`
  :`<button class='go' id='s2h'>এই ফোনে নতুন কোড বানান</button><p style='margin-top:14px'>অথবা অন্য ফোনের ৮ সংখ্যার কোড লিখুন। যোগ দিলে এই ফোনের ম্যাচের জায়গায় ওই ম্যাচ আসবে।</p><input id='s2c' inputmode='numeric' maxlength='8' placeholder='কোড'><button class='go' id='s2j'>ম্যাচে যোগ দিন</button>`;
  sheet('📱📱 দুই ফোন সিঙ্ক মোড',code+`<button class='pk' style='margin-top:8px;text-align:center' data-a='studio'>📡 PRISM / OBS লাইভ লিংক</button><button class='pk' style='text-align:center' data-a='close'>ঠিক আছে</button>`);
  const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
@@ -1199,7 +1249,7 @@ function syncSheet(){const code=room?`<p style='font-size:34px;text-align:center
 function activeOvTheme(){
  const u=URLP.get('theme');
  if(SPORT==='f')return (u&&FT[u])||FT[ovFootThemeKey]||FT[LS('foot_design')]||FT.dark;
- return (u&&TH[u])||TH[ovThemeKey]||TH[LS('cricket_design')]||TH[BRAND.defaultTheme]||TH.scrick_pro||TH.ipl_pro||TH.classic;
+ return (u&&TH[u])||TH[ovThemeKey]||TH[LS('cricket_design')]||TH[BRAND.defaultTheme]||TH.ipl_pro||TH.scrick_pro||TH.classic;
 }
 function drawOverlayFrame(){
  if(!OV_MODE)return;
@@ -1224,13 +1274,29 @@ function startOvAnim(){
  ovRaf=requestAnimationFrame(step);
 }
 const drOrig=openDr;
-openDr=function(){drOrig();const b=document.createElement('button');b.textContent='📱📱 দুই ফোন সিঙ্ক মোড';b.style.cssText='display:block;width:100%;margin:8px 0;padding:14px;border-radius:12px;background:var(--s);border:1px solid rgba(56,189,248,.16)';b.onclick=()=>{closeDr();syncSheet()};$('#dp').querySelector('h3').after(b)};
-{const b=document.createElement('button');b.id='sync';b.style.cssText='display:none;position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(54px + env(safe-area-inset-top,0px));padding:4px 12px;border-radius:14px;border:1px solid rgba(56,189,248,.4);background:rgba(8,13,29,.85);color:#fff;font-size:11px;white-space:nowrap';b.onclick=broadcastSheet;document.body.appendChild(b)}
+openDr=function(){drOrig();const b=document.createElement('button');b.textContent='📱📱 দুই ফোন সিঙ্ক মোড';b.style.cssText='display:block;width:100%;margin:8px 0;padding:14px;border-radius:10px;background:var(--s);border:1px solid var(--ln)';b.onclick=()=>{closeDr();syncSheet()};$('#dp').querySelector('h3').after(b)};
+{const b=document.createElement('button');b.id='sync';b.style.cssText='display:none;position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(54px + env(safe-area-inset-top,0px));padding:4px 12px;border-radius:14px;border:1px solid #3F3F46;background:rgba(24,24,27,.9);color:#FAFAFA;font-size:11px;white-space:nowrap';b.onclick=broadcastSheet;document.body.appendChild(b)}
+function onCloudReady(){
+ if(window.ScrickCloud){
+  window.ScrickCloud.onAuth(u=>{
+   if(u&&room&&ready&&!OV_MODE)push();
+   mark2(online2);
+  });
+ }
+ if(OV_MODE){
+  const rCode=URLP.get('room');
+  if(rCode&&/^[0-9]{8}$/.test(rCode))syncStart(rCode,false);
+ }else if(room){
+  syncStart(room,ready);
+ }
+}
+window.addEventListener('scrick-cloud-ready',onCloudReady);
+if(window.ScrickCloud&&window.ScrickCloud.isReady())onCloudReady();
 if(OV_MODE){
  const rCode=URLP.get('room');
  if(BRAND.logo){const im=pic(BRAND.logo);im.onload=drawOverlayFrame}
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawOverlayFrame);
- if(rCode&&/^[0-9]{4,12}$/.test(rCode)){syncStart(rCode,false)}
+ if(rCode&&/^[0-9]{8}$/.test(rCode)&&(getSyncDb()||(window.ScrickCloud&&window.ScrickCloud.isReady()))){syncStart(rCode,false)}
  drawOverlayFrame();
  setInterval(drawOverlayFrame,1500);
 }else{

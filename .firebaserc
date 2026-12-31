@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "nodal-balancer-hdrm3",
+    "production": "nodal-balancer-hdrm3"
+  }
+}
