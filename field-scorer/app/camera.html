@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Field Scorer — ক্যামেরা ওভারলে</title>
+<meta name="description" content="স্কোরবোর্ড ওভারলেসহ লাইভ ক্যামেরা — Field Scorer">
+<link rel="icon" href="icon-512.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0a120d; color:#eef5ef; font-family:system-ui,"Noto Sans Bengali",sans-serif; }
+  .top { display:flex; align-items:center; gap:10px; padding:10px 14px; }
+  .top b { flex:1; font-size:17px; }
+  .top a { color:#7ee2a8; text-decoration:none; font-size:14px; }
+  #stage { position:relative; width:100%; background:#000; }
+  canvas#view { display:block; width:100%; }
+  #replayVideo { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; display:none; }
+  .controls { padding:12px 14px 30px; display:flex; flex-direction:column; gap:10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  button { flex:1; min-height:50px; border:1px solid #2b4234; border-radius:12px;
+    background:#16241b; color:#eef5ef; font-size:15px; font-weight:600; cursor:pointer; padding:8px; }
+  button.on { background:#2e9e5b; border-color:#2e9e5b; color:#fff; }
+  button.rec.on { background:#d64545; border-color:#d64545; }
+  label { font-size:13px; color:#9db8a6; }
+  input { width:100%; min-height:46px; border-radius:12px; border:1px solid #2b4234;
+    background:#101c14; color:#eef5ef; padding:10px 12px; font-size:15px; }
+  .note { color:#9db8a6; font-size:13px; line-height:1.55; }
+  body.broadcast .top, body.broadcast .controls { display:none; }
+  body.broadcast #stage { position:fixed; inset:0; display:flex; align-items:center; background:#000; }
+</style>
+</head>
+<body>
+<div class="top"><b>🎥 ক্যামেরা ওভারলে</b><a href="./">← স্কোরার</a></div>
+<div id="stage">
+  <canvas id="view" width="1280" height="720"></canvas>
+  <video id="replayVideo" playsinline></video>
+</div>
+<div class="controls">
+  <div class="row">
+    <button id="btnCam" class="on">📷 ক্যামেরা চালু</button>
+    <button id="btnFlip">🔄 ক্যামেরা বদল</button>
+    <button id="btnBroadcast">📺 ব্রডকাস্ট ভিউ</button>
+  </div>
+  <div class="row">
+    <button id="btn169" class="on">16:9 (Facebook/YouTube)</button>
+    <button id="btn916">9:16 (Reels/Shorts)</button>
+  </div>
+  <label>স্কোরবোর্ড থিম</label>
+  <div class="row" id="themeRow"></div>
+  <div class="row">
+    <button id="btnRec" class="rec">⏺ রেকর্ড</button>
+    <button id="btnReplay">↩ রিপ্লে (শেষ ১০ সে.)</button>
+  </div>
+  <label>টুর্নামেন্টের নাম (উপরে ডানে দেখাবে)</label>
+  <input id="inTitle" value="Noshiorpur Premier League • Season 15">
+  <label>স্পন্সর ১ (L-corner, বামে নিচে)</label>
+  <input id="inSponsor1" value="Abdullah Al Noman — LIVE STREAM SPONSOR • USA">
+  <label>স্পন্সর ২ (১০ সেকেন্ড পরপর বদলাবে, খালি রাখলে একটাই থাকবে)</label>
+  <input id="inSponsor2" value="">
+  <p class="note">স্কোর আসে স্কোরার পেজের চলমান ম্যাচ থেকে — একই ফোনে অন্য ট্যাবে স্কোর করলে এখানে নিজে নিজে আপডেট হবে। ৪/৬/উইকেট হলে অ্যানিমেশন উঠবে। Facebook/YouTube-এ লাইভ যেতে ব্রডকাস্ট ভিউ চালু করে Prism/Ogh দিয়ে স্ক্রিন ক্যাপচার করুন — ব্রাউজার থেকে সরাসরি RTMP লাইভ পাঠানো যায় না। রেকর্ড করা ভিডিও ফোনেই ডাউনলোড হবে।</p>
+</div>
+<video id="cam" playsinline muted style="display:none"></video>
+<script type="module" src="camera.js?v=3"></script>
+</body>
+</html>

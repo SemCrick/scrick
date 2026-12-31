@@ -1,0 +1,9 @@
+{
+  "name": "field-scorer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/engine.test.ts",
+    "build": "node build.mjs"
+  }
+}
