@@ -1,0 +1,39 @@
+name: Deploy to Cloudflare Pages
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 684c9ba338c0eb89ea332b92e5f4fd59
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run engine tests
+        run: |
+          node --test tests/engine.test.mjs
+          cd field-scorer && node --test test/engine.test.ts
+      - name: Check secret is present
+        run: test -n "$CLOUDFLARE_API_TOKEN" || (echo "Add CLOUDFLARE_API_TOKEN in repo Settings > Secrets > Actions" && exit 1)
+      - name: Stage main app
+        run: |
+          mkdir dist-main
+          cp -r index.html manifest.json sw.js brand-config.js brand-logo.png broadcast-overlays.js \
+            cricket-engine.js cricket-visuals.js firebase-sync.js firebase-applet-config.json \
+            icon-192.png icon-512.png fonts dist-main/
+      - name: Deploy main app (scrick.pages.dev)
+        run: npx -y wrangler@4 pages deploy dist-main --project-name scrick --branch main
+      - name: Deploy Field Scorer (field-scorer.pages.dev)
+        run: npx -y wrangler@4 pages deploy field-scorer/app --project-name field-scorer --branch main
