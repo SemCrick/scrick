@@ -7,7 +7,7 @@ import { cloudConfigured, getApiKey, setApiKey, onAuth, getUser, signInGoogle,
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const KEY = "field_scorer_v1";
+const KEY = "scrick_v1";
 
 const T = {
   bn: { title: "ফিল্ড স্কোরার", newMatch: "নতুন ম্যাচ", team1: "টিম ১", team2: "টিম ২",
@@ -54,7 +54,7 @@ const T = {
     ovPPNote: "কারেন্ট ওভার পাওয়ার প্লের মধ্যে থাকলে স্কোরবাগে PP ব্যাজ দেখাবে।",
     free: "FREE", pro: "PRO", cameraPage: "ক্যামেরা পেজ খুলুন",
   },
-  en: { title: "Field Scorer", newMatch: "New match", team1: "Team 1", team2: "Team 2",
+  en: { title: "Scrick Scorer", newMatch: "New match", team1: "Team 1", team2: "Team 2",
     overs: "Total overs", tossWon: "Toss won by", decision: "Decision", bat: "Bat", bowl: "Bowl",
     playingXI: "Select Playing XI", start: "Start match", custom: "Write your own teams",
     customNote: "One player per line. Team name on the first line.",
@@ -100,7 +100,7 @@ const T = {
   },
 };
 
-let lang = new URLSearchParams(location.search).get("lang") || localStorage.getItem("field_scorer_lang") || "bn";
+let lang = new URLSearchParams(location.search).get("lang") || localStorage.getItem("scrick_lang") || "bn";
 const t = () => T[lang];
 
 // ---- persistent state: config + event log only ----
@@ -722,9 +722,9 @@ function overlaySheet() {
 
 
 // ---- ধাপ B: অ্যাপ কাঠামো (Feed/Premium/+/My Cricket/Account) ----
-// ডেটা: field_scorer_v2 (টুর্নামেন্ট/টিম/ম্যাচ তালিকা)। চলতি ম্যাচ আগের মতোই
-// field_scorer_v1-এ থাকে (ক্যামেরা পেজ ও পুরনো ডেটা অক্ষত), v2-তে মিরর হয়।
-const DB_KEY = "field_scorer_v2";
+// ডেটা: scrick_v2 (টুর্নামেন্ট/টিম/ম্যাচ তালিকা)। চলতি ম্যাচ আগের মতোই
+// scrick_v1-এ থাকে (ক্যামেরা পেজ ও পুরনো ডেটা অক্ষত), v2-তে মিরর হয়।
+const DB_KEY = "scrick_v2";
 let db = { tournaments: [], teams: [], matches: [], activeId: null, seq: 1 };
 try { const raw = JSON.parse(localStorage.getItem(DB_KEY)); if (raw?.matches) db = raw; } catch {}
 const saveDb = () => { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch { toast("⚠ Storage full"); } };
@@ -767,7 +767,7 @@ const S = {
     applyTarget: "এই টার্গেট ম্যাচে বসান", targetSet: "টার্গেট বসানো হয়েছে",
     home: "হোম", deleteQ: "মুছে ফেলবেন?", yes: "হ্যাঁ", back: "← ফিরুন",
     vs: "বনাম", overs: "ওভার", accountNote: "লগইন করলে দুই ফোন সিঙ্ক আর পাবলিক Feed চালু হবে। লগইন ছাড়াও সব চলবে।",
-    version: "Field Scorer",
+    version: "Scrick Scorer",
   },
   en: { feed: "Feed", premium: "Premium", myCricket: "My Cricket", account: "Account",
     liveNow: "Live matches", myLive: "My live matches", quickActions: "Quick Actions",
@@ -805,7 +805,7 @@ const S = {
     applyTarget: "Apply this target to the match", targetSet: "Target applied",
     home: "Home", deleteQ: "Delete this?", yes: "Yes", back: "← Back",
     vs: "vs", overs: "overs", accountNote: "Log in for two-phone sync and the public feed. Everything also works without login.",
-    version: "Field Scorer — Step C (login + sync)",
+    version: "Scrick Scorer — Step C (login + sync)",
   },
 };
 const sT = () => S[lang];
@@ -1315,16 +1315,16 @@ const C = {
 const cT = () => C[lang];
 let cloudUser = null, syncStat = { state: "off", pending: 0 };
 let room = null;
-try { room = JSON.parse(localStorage.getItem("fs-room")); } catch {}
-const saveRoom = () => room ? localStorage.setItem("fs-room", JSON.stringify(room))
-                            : localStorage.removeItem("fs-room");
+try { room = JSON.parse(localStorage.getItem("sk-room")); } catch {}
+const saveRoom = () => room ? localStorage.setItem("sk-room", JSON.stringify(room))
+                            : localStorage.removeItem("sk-room");
 let publicRooms = null, publicErr = false;
 let viewerRoom = null, viewerData = null, viewerTab = "live", viewerUnsub = null;
 
 function roomPayload() {
   const rec = db.matches.find((m) => m.id === db.activeId);
   const s = config ? state() : null;
-  return { v: 1, kind: "field-scorer",
+  return { v: 1, kind: "scrick-scorer",
     match: config ? { config, events } : null,
     ctrl: loadCtrl(),
     meta: { title: rec?.title || "", venue: rec?.venue || "",
@@ -1515,7 +1515,7 @@ document.addEventListener("click", (e) => {
   switch (a) {
     case "lang":
       lang = lang === "bn" ? "en" : "bn";
-      localStorage.setItem("field_scorer_lang", lang); render(); break;
+      localStorage.setItem("scrick_lang", lang); render(); break;
     case "draft-team":
       draft[+b.dataset.w === 0 ? "t1" : "t2"] = +v; resetDraftXI(); render(); break;
     case "draft-overs": draft.overs = +v; render(); break;
@@ -1706,20 +1706,20 @@ document.addEventListener("click", (e) => {
     }
     case "premium-notify": toast(sT().comingSoon); break;
     case "acc-lang":
-      lang = v; localStorage.setItem("field_scorer_lang", lang); render(); break;
+      lang = v; localStorage.setItem("scrick_lang", lang); render(); break;
     case "acc-export": {
-      const data = JSON.stringify({ app: "field-scorer", version: 2, exportedAt: new Date().toISOString(),
+      const data = JSON.stringify({ app: "scrick-scorer", version: 2, exportedAt: new Date().toISOString(),
         db, active: config ? { config, events } : null,
-        lang, overlay: localStorage.getItem("fs-overlay-ctrl") }, null, 2);
+        lang, overlay: localStorage.getItem("sk-overlay-ctrl") }, null, 2);
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
-      a.download = "field-scorer-backup.json"; a.click();
+      a.download = "scrick-scorer-backup.json"; a.click();
       URL.revokeObjectURL(a.href); break;
     }
     case "acc-import": $("#import-file")?.click(); break;
     case "acc-wipe": confirmSheet(sT().wipeQ, "wipe-yes", ""); break;
     case "wipe-yes":
-      ["field_scorer_v1", "field_scorer_v2", "fs-overlay-ctrl"].forEach((k) => localStorage.removeItem(k));
+      ["scrick_v1", "scrick_v2", "sk-overlay-ctrl"].forEach((k) => localStorage.removeItem(k));
       db = { tournaments: [], teams: [], matches: [], activeId: null, seq: 1 };
       config = null; events = []; view = "feed"; render(); break;
     case "dls-open": dlsSheet(); break;
@@ -1839,7 +1839,7 @@ document.addEventListener("change", (e) => {
           config = data.active.config; events = data.active.events || [];
           localStorage.setItem(KEY, JSON.stringify({ config, events }));
         }
-        if (data.overlay) localStorage.setItem("fs-overlay-ctrl", data.overlay);
+        if (data.overlay) localStorage.setItem("sk-overlay-ctrl", data.overlay);
         toast(sT().imported); view = "feed"; render();
       } catch { toast(sT().badFile); }
     });

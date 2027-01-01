@@ -1,88 +1,87 @@
-// GENERATED from src/engine.ts by build.mjs — do not edit.
-// Field Scorer — cricket scoring engine (clean-room, original code).
+// Scrick Scorer — cricket scoring engine (clean-room, original code).
 // The event log is the single source of truth: match state is always
 // derived by replaying events. Undo/edit = change the log, re-derive.
 
-                                                             
-                        
-                                                       
-                                                               
+export type ExtraType = "wide" | "noball" | "bye" | "legbye";
+export type WicketKind =
+  | "bowled" | "caught" | "lbw" | "run-out" | "stumped"
+  | "hit-wicket" | "retired-out" | "obstructing" | "timed-out";
 
-                                                    
-                                                                     
-                              
-                      
-                
-                      
-                                                      
- 
+export interface Player { id: string; name: string }
+export interface Team { id: string; name: string; players: Player[] }
+export interface MatchConfig {
+  teams: [Team, Team];
+  overs: number;
+  battingFirst: 0 | 1;
+  maxOversPerBowler?: number; // default ceil(overs/5)
+}
 
-                        
-                                                                
-                                        
-     
-                   
-                                                        
-                               
-                                                                            
-                                                                          
-                                                            
-                                                                                     
-                                                                                     
-     
-                                                                            
-                         
-                                               
-                         
-                                                              
-                                                                        
-                                             
-                           
-                                                     
-                                                  
+export type MatchEvent =
+  | { type: "openers"; strikerId: string; nonStrikerId: string }
+  | { type: "bowler"; playerId: string }
+  | {
+      type: "ball";
+      batRuns?: number;        // runs off the bat (0-7)
+      extra?: ExtraType | null;
+      extraRuns?: number;      // wide: additional runs beyond the 1 penalty
+                               // noball: bye/leg-bye runs beyond bat runs
+                               // bye/legbye: total bye runs
+      crossedRuns?: number;    // explicit end-swaps when boundary makes it ambiguous
+      wicket?: { kind: WicketKind; outBatterId?: string; fielderId?: string } | null;
+    }
+  | { type: "new-batter"; playerId: string; end?: "striker" | "nonStriker" }
+  | { type: "swap-ends" }
+  | { type: "change-bowler"; playerId: string }
+  | { type: "dead-ball" }
+  | { type: "retire"; batterId: string; kind: "hurt" | "out" }
+  | { type: "penalty"; runs: number; awardedTo: "batting" | "fielding" }
+  | { type: "revise-target"; target: number }
+  | { type: "end-innings" }
+  | { type: "start-super-over"; battingFirst: 0 | 1 }
+  | { type: "start-innings"; battingTeam: 0 | 1 };
 
-                             
-                                                                              
-                                                          
-                       
- 
-                             
-                                                                                       
- 
-                          
-                     
-                                                    
-                                                                        
-                         
-                                      
-                                      
-                                                                                     
-                           
-                              
-                          
-                              
-                   
-                     
-                    
-                     
- 
-                             
-                      
-                     
-                                                           
-                                                                             
-                               
-                        
-                       
- 
+export interface BatterCard {
+  playerId: string; runs: number; balls: number; fours: number; sixes: number;
+  dismissal: string; // "" = not out / yet to be dismissed
+  retiredHurt: boolean;
+}
+export interface BowlerCard {
+  playerId: string; legalBalls: number; maidens: number; runs: number; wickets: number;
+}
+export interface Innings {
+  battingTeam: 0 | 1;
+  runs: number; wickets: number; legalBalls: number;
+  extras: { wide: number; noball: number; bye: number; legbye: number };
+  battingOrder: string[];
+  batters: Record<string, BatterCard>;
+  bowlers: Record<string, BowlerCard>;
+  fallOfWickets: { score: number; wicket: number; playerId: string; over: string }[];
+  strikerId: string | null;
+  nonStrikerId: string | null;
+  bowlerId: string | null;
+  lastBowlerId: string | null;
+  freeHit: boolean;
+  thisOver: string[];
+  complete: boolean;
+  superOver: boolean;
+}
+export interface MatchState {
+  config: MatchConfig;
+  innings: Innings[];
+  phase: "innings" | "break" | "super-over-break" | "done";
+  penaltyRuns: [number, number]; // awarded to team index, added to its total
+  revisedTarget: number | null;
+  result: string | null;
+  winner: 0 | 1 | null;
+}
 
-const maxBowlerOvers = (c             ) =>
+const maxBowlerOvers = (c: MatchConfig) =>
   c.maxOversPerBowler ?? Math.max(1, Math.ceil(c.overs / 5));
-export const oversText = (legalBalls        ) =>
+export const oversText = (legalBalls: number) =>
   `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
-const other = (t       )        => (t === 0 ? 1 : 0);
+const other = (t: 0 | 1): 0 | 1 => (t === 0 ? 1 : 0);
 
-function newInnings(battingTeam       , superOver = false)          {
+function newInnings(battingTeam: 0 | 1, superOver = false): Innings {
   return {
     battingTeam, runs: 0, wickets: 0, legalBalls: 0,
     extras: { wide: 0, noball: 0, bye: 0, legbye: 0 },
@@ -92,11 +91,11 @@ function newInnings(battingTeam       , superOver = false)          {
   };
 }
 
-export function effectiveTotal(s            , inn         )         {
+export function effectiveTotal(s: MatchState, inn: Innings): number {
   return inn.runs + s.penaltyRuns[inn.battingTeam];
 }
 
-function targetFor(s            )                {
+function targetFor(s: MatchState): number | null {
   if (s.innings.length < 2) return null;
   const cur = s.innings[s.innings.length - 1];
   if (cur.superOver) {
@@ -107,31 +106,31 @@ function targetFor(s            )                {
   return effectiveTotal(s, s.innings[0]) + 1;
 }
 
-function maxWickets(s            , inn         )         {
+function maxWickets(s: MatchState, inn: Innings): number {
   if (inn.superOver) return 2;
   return Math.min(10, s.config.teams[inn.battingTeam].players.length - 1);
 }
-function inningsOvers(s            , inn         )         {
+function inningsOvers(s: MatchState, inn: Innings): number {
   return inn.superOver ? 1 : s.config.overs;
 }
 
-function playerName(s            , team       , id        )         {
+function playerName(s: MatchState, team: 0 | 1, id: string): string {
   return s.config.teams[team].players.find((p) => p.id === id)?.name ?? id;
 }
 
-function ensureBatter(s            , inn         , id        )             {
+function ensureBatter(s: MatchState, inn: Innings, id: string): BatterCard {
   if (!inn.batters[id]) {
     inn.batters[id] = { playerId: id, runs: 0, balls: 0, fours: 0, sixes: 0, dismissal: "", retiredHurt: false };
     inn.battingOrder.push(id);
   }
   return inn.batters[id];
 }
-function ensureBowler(inn         , id        )             {
+function ensureBowler(inn: Innings, id: string): BowlerCard {
   if (!inn.bowlers[id]) inn.bowlers[id] = { playerId: id, legalBalls: 0, maidens: 0, runs: 0, wickets: 0 };
   return inn.bowlers[id];
 }
 
-function finishInnings(s            , inn         ) {
+function finishInnings(s: MatchState, inn: Innings) {
   inn.complete = true;
   const isSuper = inn.superOver;
   const mainCount = s.innings.filter((i) => !i.superOver).length;
@@ -174,7 +173,7 @@ function finishInnings(s            , inn         ) {
   }
 }
 
-function checkInningsEnd(s            , inn         ) {
+function checkInningsEnd(s: MatchState, inn: Innings) {
   if (inn.complete) return;
   const target = targetFor(s);
   const reached = target != null && s.innings.length >= 2 &&
@@ -185,7 +184,7 @@ function checkInningsEnd(s            , inn         ) {
   }
 }
 
-function applyBall(s            , inn         , e                                       ) {
+function applyBall(s: MatchState, inn: Innings, e: Extract<MatchEvent, { type: "ball" }>) {
   if (inn.complete) throw new Error("innings already complete");
   if (!inn.strikerId || !inn.nonStrikerId) throw new Error("batters not set");
   if (!inn.bowlerId) throw new Error("bowler not set");
@@ -247,7 +246,7 @@ function applyBall(s            , inn         , e                               
      extra === "bye" || extra === "legbye" ? extraRuns :
      batRuns + (extra === "noball" ? extraRuns : 0));
 
-  let vacantEnd                                  = null;
+  let vacantEnd: "striker" | "nonStriker" | null = null;
   if (kind) {
     const outId = e.wicket?.outBatterId ?? inn.strikerId;
     if (outId !== inn.strikerId && outId !== inn.nonStrikerId)
@@ -296,8 +295,8 @@ function applyBall(s            , inn         , e                               
   checkInningsEnd(s, inn);
 }
 
-export function derive(config             , events              )             {
-  const s             = {
+export function derive(config: MatchConfig, events: MatchEvent[]): MatchState {
+  const s: MatchState = {
     config,
     innings: [newInnings(config.battingFirst)],
     phase: "innings",
@@ -416,7 +415,7 @@ export function derive(config             , events              )             {
         }
       }
     } catch (err) {
-      throw new Error(`event ${i + 1} (${e.type}): ${(err         ).message}`);
+      throw new Error(`event ${i + 1} (${e.type}): ${(err as Error).message}`);
     }
   });
   return s;

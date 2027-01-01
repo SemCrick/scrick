@@ -15,9 +15,9 @@ const FB_CONFIG = {
   firestoreDatabaseId: "scrick-db",
 };
 const SDK = "https://www.gstatic.com/firebasejs/11.6.1";
-const APIKEY_KEY = "fs-fb-apikey";
-const QUEUE_KEY = "fs-sync-queue";
-const DEVICE_KEY = "fs-device-id";
+const APIKEY_KEY = "sk-fb-apikey";
+const QUEUE_KEY = "sk-sync-queue";
+const DEVICE_KEY = "sk-device-id";
 
 export const getApiKey = () =>
   FB_CONFIG.apiKey || localStorage.getItem(APIKEY_KEY) || "";
@@ -183,5 +183,5 @@ export async function listPublicRooms(max = 20) {
     let payload = null;
     try { payload = JSON.parse(d.data().payload || "null"); } catch {}
     return { roomId: d.id, payload };
-  }).filter((r) => r.payload?.kind === "field-scorer");
+  }).filter((r) => r.payload?.kind === "scrick-scorer");
 }

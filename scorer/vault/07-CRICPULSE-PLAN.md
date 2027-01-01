@@ -9,8 +9,8 @@
 ## আমাদের বর্তমান অবস্থা (ভিত্তি)
 - স্কোরিং ইঞ্জিন (TypeScript, ইভেন্ট-লগ, ২০ টেস্ট পাস) — CricPulse-এর চেয়ে গভীর: ফ্রি-হিট, রান-আউট প্রান্ত, শেষ বল সংশোধন, সুপার ওভার।
 - স্কোরার UI v3 (CricHeroes প্যারিটি), NPL প্রিসেট ৪৫ প্লেয়ার PIDসহ, বাংলা+ইংরেজি।
-- ক্যামেরা ওভারলে: ব্রডকাস্ট স্কোরবাগ, ৭ থিম, স্পন্সর L-corner, ৪/৬/উইকেট অ্যানিমেশন, 16:9/9:16, রেকর্ডিং/রিপ্লে। লাইভ: field-scorer.pages.dev
-- Scrick repo (private): রুট অ্যাপে Firebase Auth/Firestore দুই ফোন সিঙ্ক; workspace field-scorer/ ফোল্ডারে push করা (commit bb39f0d)।
+- ক্যামেরা ওভারলে: ব্রডকাস্ট স্কোরবাগ, ৭ থিম, স্পন্সর L-corner, ৪/৬/উইকেট অ্যানিমেশন, 16:9/9:16, রেকর্ডিং/রিপ্লে। লাইভ: scrick-scorer.pages.dev
+- Scrick repo (private): রুট অ্যাপে Firebase Auth/Firestore দুই ফোন সিঙ্ক; workspace scorer/ ফোল্ডারে push করা (commit bb39f0d)।
 
 ## ঘাটতি (CricPulse-এর তুলনায়)
 1. অ্যাকাউন্ট/লগইন সিস্টেম (Google + ইমেইল) — এখন স্কোর শুধু এক ফোনের localStorage-এ।

@@ -1,6 +1,6 @@
 // Overlay control state — shared by scorer panel (index) and camera page.
 // Clean-room own design. State lives in localStorage; camera polls it.
-export const CTRL_KEY = "fs-overlay-ctrl";
+export const CTRL_KEY = "sk-overlay-ctrl";
 
 // 12 themes, each with its OWN layout geometry (not just colours).
 // layout drives app/scorebug.js; family drives graphics-card framing.
@@ -73,7 +73,7 @@ export const defaultCtrl = () => ({
   venue: "নশিওরপুর প্রাইমারি স্কুলের পিছনের মাঠ",
   ballType: "tennis",
   trigger: null, // {id, at}
-  theme: localStorage.getItem("fs-theme") || "team",
+  theme: localStorage.getItem("sk-theme") || "team",
   powerplay: { on: false, overs: 4, type: "mandatory" },
   points: [
     { team: "ROYAL", played: 3, won: 3, pts: 6, nrr: "+2.261" },
@@ -97,7 +97,7 @@ export function loadCtrl() {
 }
 export function saveCtrl(ctrl) {
   localStorage.setItem(CTRL_KEY, JSON.stringify(ctrl));
-  if (ctrl.theme) localStorage.setItem("fs-theme", ctrl.theme);
+  if (ctrl.theme) localStorage.setItem("sk-theme", ctrl.theme);
 }
 export const TRIGGER_MS = 8000;
 export const activeTrigger = (ctrl) =>

@@ -66,7 +66,7 @@ function demoState() {
 function loadState() {
   if (new URLSearchParams(location.search).get("demo")) return demoState();
   try {
-    const raw = localStorage.getItem("field_scorer_v1") || localStorage.getItem("fs-match");
+    const raw = localStorage.getItem("scrick_v1") || localStorage.getItem("sk-match");
     if (!raw) return null;
     const { config, events } = JSON.parse(raw);
     return config ? { config, events } : null;
@@ -90,7 +90,7 @@ async function joinRoom(code) {
       if (d.payload.ctrl) remoteCtrl = d.payload.ctrl;
       st.textContent = "🟢 Room " + code + " লাইভ — স্কোর আসছে স্কোরার ফোন থেকে।";
     }, (e) => { st.textContent = "🔴 Room সংযোগ ব্যর্থ: " + (e.code || e.message); });
-    localStorage.setItem("fs-room-code", code);
+    localStorage.setItem("sk-room-code", code);
   } catch (e) {
     st.textContent = "🔴 Room সংযোগ ব্যর্থ: " + (e.code || e.message);
   }
@@ -99,7 +99,7 @@ document.querySelector("#btnRoom").onclick = () =>
   joinRoom(document.querySelector("#inRoom").value.trim());
 {
   const qpRoom = new URLSearchParams(location.search).get("room") ||
-    localStorage.getItem("fs-room-code");
+    localStorage.getItem("sk-room-code");
   if (qpRoom) {
     document.querySelector("#inRoom").value = qpRoom;
     if (new URLSearchParams(location.search).get("room")) joinRoom(qpRoom);
@@ -198,7 +198,7 @@ $("#btnRec").onclick = () => {
     const blob = new Blob(recChunks, { type: recorder.mimeType });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `field-scorer-${Date.now()}.${recorder.mimeType.includes("mp4") ? "mp4" : "webm"}`;
+    a.download = `scrick-scorer-${Date.now()}.${recorder.mimeType.includes("mp4") ? "mp4" : "webm"}`;
     a.click();
   };
   recorder.start(1000);

@@ -24,7 +24,7 @@ jobs:
       - name: Run engine tests
         run: |
           node --test tests/engine.test.mjs
-          cd field-scorer && node --test test/engine.test.ts
+          cd scorer && node --test test/engine.test.ts
       - name: Check secret is present
         run: test -n "$CLOUDFLARE_API_TOKEN" || (echo "Add CLOUDFLARE_API_TOKEN in repo Settings > Secrets > Actions" && exit 1)
       - name: Stage main app
@@ -35,5 +35,5 @@ jobs:
             icon-192.png icon-512.png fonts dist-main/
       - name: Deploy main app (scrick.pages.dev)
         run: npx -y wrangler@4 pages deploy dist-main --project-name scrick --branch main
-      - name: Deploy Field Scorer (field-scorer.pages.dev)
-        run: npx -y wrangler@4 pages deploy field-scorer/app --project-name field-scorer --branch main
+      - name: Deploy Scrick Scorer (scrick-scorer.pages.dev)
+        run: npx -y wrangler@4 pages deploy scorer/app --project-name scrick-scorer --branch main
