@@ -1,5 +1,9 @@
 import { derive, oversText, effectiveTotal } from "./engine.js";
 import { NPL_TEAMS } from "./presets.js";
+import { THEMES, GRAPHICS, loadCtrl, saveCtrl, activeTrigger } from "./overlay.js?v=2";
+import { cloudConfigured, getApiKey, setApiKey, onAuth, getUser, signInGoogle,
+  signInEmail, signOutCloud, publishRoom, subscribeRoom, listPublicRooms,
+  onSyncStatus } from "./cloud.js?v=1";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -25,7 +29,7 @@ const T = {
     superOver: "সুপার ওভার শুরু করুন", matchDone: "ম্যাচ শেষ",
     copySummary: "স্কোর সামারি কপি", copied: "কপি হয়েছে",
     retireHurt: "রিটায়ার্ড হার্ট", penalty: "পেনাল্টি রান (+৫ ব্যাটিং টিমকে)",
-    endInnings: "ইনিংস শেষ করুন", newMatchBtn: "নতুন ম্যাচ শুরু (বর্তমান মুছে যাবে)",
+    endInnings: "ইনিংস শেষ করুন", newMatchBtn: "হোমে ফিরুন (ম্যাচ সেভ থাকবে)",
     extras: "এক্সট্রা", total: "মোট", yetToBat: "ব্যাট করেনি", fow: "উইকেট পতন",
     notOut: "নট আউট", retiredHurt: "রিটায়ার্ড হার্ট", close: "বন্ধ করুন",
     swapEnds: "⇄ স্ট্রাইক বদল", changeBowler: "বোলার বদল", deadBall: "ডেড বল",
@@ -37,6 +41,18 @@ const T = {
     overDone: "ওভার শেষ", customTeams: "নিজের টিম লিখুন", presetTeams: "NPL প্রিসেট টিম",
     xiCount: (n) => `${n}/11 জন বাছাই হয়েছে`,
     needXI: "দুই টিমেই ১১ জন করে বাছাই করুন",
+    overlay: "ওভারলে", ovGraphics: "গ্রাফিক্স", ovTheme: "থিম", ovPP: "পাওয়ার প্লে",
+    ovToggles: "চালু / বন্ধ", ovShowNow: "এখন দেখাও (লাইভ স্ক্রিনে ~৮ সেকেন্ড)",
+    ovScorebug: "স্কোরবাগ", ovTicker: "টিকার (স্ক্রলিং লেখা)", ovSponsor: "স্পন্সর ব্যানার",
+    ovTitle: "টুর্নামেন্ট টাইটেল", ovAutoCeleb: "অটো সেলিব্রেশন (৪/৬/উইকেট)",
+    ovTickerText: "টিকারের লেখা", ovTitleText: "টুর্নামেন্টের নাম",
+    ovSponsor1: "স্পন্সর ১", ovSponsor2: "স্পন্সর ২ (খালি রাখলে একটাই)",
+    ovCommentator: "কমেন্টেটরের নাম", ovVenue: "ভেন্যু", ovBall: "বলের ধরন",
+    ovPointsEdit: "পয়েন্টস টেবিল (এডিটযোগ্য)", ovOn: "চলছে — বন্ধ করতে আবার চাপুন",
+    ovNote: "ক্যামেরা পেজ খোলা থাকলে এই কন্ট্রোল সরাসরি লাইভ স্ক্রিনে কাজ করবে।",
+    ovPPOn: "পাওয়ার প্লে চালু", ovPPOvers: "পাওয়ার প্লে ওভার সংখ্যা", ovPPType: "ধরন",
+    ovPPNote: "কারেন্ট ওভার পাওয়ার প্লের মধ্যে থাকলে স্কোরবাগে PP ব্যাজ দেখাবে।",
+    free: "FREE", pro: "PRO", cameraPage: "ক্যামেরা পেজ খুলুন",
   },
   en: { title: "Field Scorer", newMatch: "New match", team1: "Team 1", team2: "Team 2",
     overs: "Total overs", tossWon: "Toss won by", decision: "Decision", bat: "Bat", bowl: "Bowl",
@@ -57,7 +73,7 @@ const T = {
     superOver: "Start super over", matchDone: "Match complete",
     copySummary: "Copy score summary", copied: "Copied",
     retireHurt: "Retired hurt", penalty: "Penalty runs (+5 to batting team)",
-    endInnings: "End innings", newMatchBtn: "Start new match (erases current)",
+    endInnings: "End innings", newMatchBtn: "Back home (match stays saved)",
     extras: "Extras", total: "Total", yetToBat: "Yet to bat", fow: "Fall of wickets",
     notOut: "not out", retiredHurt: "retired hurt", close: "Close",
     swapEnds: "⇄ Swap strike", changeBowler: "Change bowler", deadBall: "Dead ball",
@@ -69,6 +85,18 @@ const T = {
     overDone: "Over complete", customTeams: "Write your own teams", presetTeams: "NPL preset teams",
     xiCount: (n) => `${n}/11 selected`,
     needXI: "Select 11 players for each team",
+    overlay: "Overlay", ovGraphics: "Graphics", ovTheme: "Theme", ovPP: "Power Play",
+    ovToggles: "On / off", ovShowNow: "Show now (on live screen ~8s)",
+    ovScorebug: "Scorebug", ovTicker: "Ticker (scrolling text)", ovSponsor: "Sponsor banner",
+    ovTitle: "Tournament title", ovAutoCeleb: "Auto celebration (4/6/wicket)",
+    ovTickerText: "Ticker text", ovTitleText: "Tournament name",
+    ovSponsor1: "Sponsor 1", ovSponsor2: "Sponsor 2 (blank = one only)",
+    ovCommentator: "Commentator name", ovVenue: "Venue", ovBall: "Ball type",
+    ovPointsEdit: "Points table (editable)", ovOn: "Showing — tap again to hide",
+    ovNote: "With the camera page open, these controls act on the live screen directly.",
+    ovPPOn: "Power play on", ovPPOvers: "Power play overs", ovPPType: "Type",
+    ovPPNote: "The scorebug shows a PP badge while the current over is inside the power play.",
+    free: "FREE", pro: "PRO", cameraPage: "Open camera page",
   },
 };
 
@@ -94,7 +122,7 @@ function resetDraftXI() {
 }
 resetDraftXI();
 
-function save() { localStorage.setItem(KEY, JSON.stringify({ config, events })); }
+function save() { localStorage.setItem(KEY, JSON.stringify({ config, events })); syncActiveMatch(); queuePublish(); }
 function state() { return config ? derive(config, events) : null; }
 function toast(msg) {
   const el = $("#toast"); el.textContent = msg; el.hidden = false;
@@ -229,8 +257,10 @@ function startMatch() {
     teams = [mkTeam(0, d.t1), mkTeam(1, d.t2)];
   }
   const battingFirst = d.decision === "bat" ? d.toss : 1 - d.toss;
-  config = { teams, overs: d.overs, battingFirst, maxOversPerBowler: d.bowlerLimit };
-  events = []; tab = "scoring"; save(); render();
+  config = { teams, overs: d.overs, battingFirst, maxOversPerBowler: d.bowlerLimit,
+    toss: { winner: d.toss, decision: d.decision } };
+  registerMatch({ title: "NPL", venue: "", ballType: "leather", tournamentId: null }, config);
+  view = "scorer"; render();
 }
 
 // ---- scoring screen ----
@@ -276,8 +306,9 @@ function scoringHtml(s) {
     <button class="x" data-a="extra" data-v="legbye">LB</button>
     <button class="w" data-a="wicket">W</button>
     <button class="u" data-a="undo">↶ ${L.undo}</button>`;
-  return `<div class="topbar"><b>🏏 ${L.title}</b>
+  return `<div class="topbar"><button data-a="home" aria-label="home">⌂</button><b>🏏 ${L.title}</b>
       <button data-a="lang">${lang === "bn" ? "EN" : "বাং"}</button>
+      <button data-a="overlay">📺 ${L.overlay}</button>
       <button data-a="menu">⚙ ${L.menu}</button></div>
     <div class="score-head" style="--accent:${accent}">
       <div class="team">${esc(batTeam.name)} · ${L.innings} ${s.innings.length}${inn.freeHit ? `<span class="freehit">${L.freeHit}</span>` : ""}</div>
@@ -337,7 +368,7 @@ function scorecardHtml(s) {
         <span class="num">${b.legalBalls ? (b.runs * 6 / b.legalBalls).toFixed(1) : "-"}</span></div>`).join("")}
     </div>`;
   }).join("");
-  return `<div class="topbar"><b>🏏 ${L.scorecard}</b>
+  return `<div class="topbar"><button data-a="home" aria-label="home">⌂</button><b>🏏 ${L.scorecard}</b>
       <button data-a="lang">${lang === "bn" ? "EN" : "বাং"}</button></div>
     <div class="pad">${s.result ? `<div class="result" style="margin:0 0 8px">${esc(s.result)}</div>` : ""}${blocks}
     ${commentaryHtml(s)}
@@ -526,8 +557,10 @@ function wicketSheet() {
 function menuSheet() {
   const L = t();
   sheet(L.menu, `<div class="menu">
+    <button data-a="overlay">📺 ${L.overlay}</button>
     <button data-a="camera">🎥 ${lang === "bn" ? "ক্যামেরা ওভারলে" : "Camera overlay"}</button>
     <button data-a="copy">📋 ${L.copySummary}</button>
+    <button data-a="dls-open">🌧 ${sT().dls}</button>
     <button data-a="swap">⇄ ${L.swapEnds}</button>
     <button data-a="change-bowler">🎳 ${L.changeBowler}</button>
     <button data-a="dead-ball">⏸ ${L.deadBall}</button>
@@ -540,16 +573,933 @@ function menuSheet() {
     <button data-a="close">${L.close}</button></div>`);
 }
 
+
+// ---- Overlay Control Panel (ধাপ A) ----
+let ctrl = loadCtrl();
+let ovTab = "graphics";
+const saveOv = () => { saveCtrl(ctrl); queuePublish(); };
+
+// Mini replica of each theme's real scorebug layout (not just colours).
+function themePv(th) {
+  const [bg, block, acc] = th.pv;
+  const t = (x, y, txt, size = 11, fill = "#fff", anchor = "start", weight = 800) =>
+    `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" font-family="system-ui">BRO ${txt}</text>`;
+  const sc = (x, y, size = 17, fill = "#fff", anchor = "start") =>
+    `<text x="${x}" y="${y}" font-size="${size}" font-weight="900" fill="${fill}" text-anchor="${anchor}" font-family="system-ui">128/4</text>`;
+  const dots = (x, y, fill = "rgba(255,255,255,.35)") =>
+    [0, 1, 2, 3].map((i) => `<circle cx="${x + i * 13}" cy="${y}" r="5" fill="${i === 2 ? "#1c7ed6" : fill}"/>`).join("");
+  const bat = (x, y, fill = "rgba(255,255,255,.75)") =>
+    `<rect x="${x}" y="${y}" width="52" height="6" rx="3" fill="${fill}"/><rect x="${x}" y="${y + 11}" width="42" height="6" rx="3" fill="${fill}"/>`;
+  let inner = "";
+  switch (th.layout) {
+    case "slant":
+      inner = `<polygon points="14,30 200,30 192,58 6,58" fill="#141c26"/><polygon points="14,30 96,30 88,58 6,58" fill="${block}"/>
+        <rect x="6" y="28" width="194" height="3" fill="${acc}"/>${sc(24, 52, 16)}${bat(108, 38)}${dots(162, 50)}`; break;
+    case "compact":
+      inner = `<rect x="6" y="34" width="194" height="24" rx="3" fill="#0a1a42"/><rect x="6" y="34" width="82" height="24" fill="${block}"/>
+        <rect x="6" y="34" width="194" height="3" fill="${acc}"/>${sc(16, 53, 15)}${bat(98, 41)}${dots(168, 47)}`; break;
+    case "pod":
+      inner = `<polygon points="10,34 58,34 54,58 6,58" fill="${block}"/><rect x="70" y="34" width="76" height="24" fill="#0a1230"/>
+        <polygon points="150,34 200,34 196,58 146,58" fill="${block}"/>
+        <polygon points="60,24 78,24 74,58 56,58" fill="${acc}"/>${sc(67, 48, 13, "#fff", "middle")}${bat(84, 41)}${dots(168, 50)}`; break;
+    case "prime":
+      inner = `<rect x="6" y="30" width="76" height="28" fill="${block}"/><rect x="82" y="30" width="70" height="28" fill="#ffffff"/>
+        <rect x="152" y="30" width="48" height="28" fill="#e2e8f0"/><rect x="6" y="55" width="194" height="3" fill="${acc}"/>
+        ${sc(14, 52, 16)}${bat(92, 38, "rgba(11,23,54,.4)")}${dots(166, 48, "rgba(11,23,54,.25)")}`; break;
+    case "ribbon":
+      inner = `<rect x="0" y="32" width="206" height="32" fill="#06301f"/><rect x="0" y="32" width="206" height="3" fill="${acc}"/>
+        <polygon points="0,32 86,32 72,64 0,64" fill="#dc2626"/>${sc(12, 56, 16)}${bat(96, 42)}${dots(168, 52)}`; break;
+    case "vs":
+      inner = `<polygon points="12,22 92,22 78,46 6,46" fill="${block}"/><polygon points="128,22 194,22 200,46 114,46" fill="#334155"/>
+        <polygon points="103,16 119,34 103,52 87,34" fill="#1c0a3e" stroke="${acc}" stroke-width="2"/>
+        <text x="103" y="39" font-size="11" font-weight="900" fill="${acc}" text-anchor="middle" font-family="system-ui">VS</text>
+        ${sc(18, 42, 15)}<rect x="6" y="50" width="194" height="12" rx="3" fill="#0a041c"/>${bat(14, 53)}${dots(168, 56)}`; break;
+    case "glass":
+      inner = `<rect x="10" y="30" width="186" height="28" rx="14" fill="rgba(20,28,38,.9)" stroke="rgba(255,255,255,.4)"/>
+        <circle cx="30" cy="44" r="11" fill="${block}" stroke="${acc}" stroke-width="2"/>${sc(50, 51, 15)}${bat(104, 38)}${dots(168, 47)}`; break;
+    case "neon":
+      inner = `<rect x="8" y="28" width="190" height="32" rx="7" fill="#0a0220" stroke="${acc}" stroke-width="2"/>
+        <rect x="12" y="32" width="182" height="24" rx="5" fill="none" stroke="#f0abfc"/>
+        ${sc(20, 52, 16)}${bat(92, 40)}${dots(166, 49)}`; break;
+    case "goldframe":
+      inner = `<rect x="24" y="20" width="158" height="42" rx="5" fill="#181202" stroke="${acc}" stroke-width="2"/>
+        <rect x="29" y="25" width="148" height="32" rx="4" fill="none" stroke="${acc}" opacity=".5"/>
+        ${sc(103, 46, 17, "#fffbeb", "middle")}${bat(40, 50)}${dots(150, 54)}`; break;
+    case "card":
+      inner = `<rect x="122" y="4" width="76" height="58" rx="8" fill="#042c38"/><rect x="122" y="4" width="76" height="4" fill="${acc}"/>
+        ${sc(132, 34, 16)}${bat(132, 42)}${dots(140, 57)}`; break;
+    case "diagonal":
+      inner = `<polygon points="12,28 200,28 206,60 6,60" fill="#1e0c04"/>
+        <polygon points="12,28 92,28 78,60 6,60" fill="${block}"/>
+        ${[0, 7, 14].map((o) => `<polygon points="${88 + o},28 ${93 + o},28 ${79 + o},60 ${74 + o},60" fill="${acc}"/>`).join("")}
+        ${sc(18, 54, 16)}${bat(118, 40)}${dots(172, 52)}`; break;
+    case "hero":
+      inner = `<rect x="6" y="34" width="58" height="26" rx="5" fill="#2a080a"/>
+        <rect x="70" y="24" width="66" height="36" rx="7" fill="${block}" stroke="${acc}" stroke-width="2"/>
+        <rect x="142" y="34" width="58" height="26" rx="5" fill="#2a080a"/>
+        ${sc(103, 50, 17, "#fff", "middle")}${bat(14, 42)}${dots(158, 50)}`; break;
+    default:
+      inner = `<rect x="6" y="30" width="194" height="28" fill="${block}"/>${sc(16, 52)}`;
+  }
+  return `<svg viewBox="0 0 206 64" preserveAspectRatio="none" aria-hidden="true">
+    <rect width="206" height="64" fill="${bg}"/>${inner}</svg>`;
+}
+
+function overlaySheet() {
+  const L = t();
+  const act = activeTrigger(ctrl);
+  const tg = (key, label) => `<div class="ov-row"><span>${label}</span>
+    <button class="ov-switch ${ctrl.toggles[key] ? "on" : ""}" data-a="ov-toggle" data-v="${key}"
+      aria-label="${label}"><i></i></button></div>`;
+  const field = (key, label) => `<label>${label}</label>
+    <input data-ov="${key}" value="${esc(ctrl[key] || "")}">`;
+  let body = "";
+  if (ovTab === "graphics") {
+    body = `<h2>${L.ovToggles}</h2>
+      ${tg("scorebug", L.ovScorebug)}${tg("ticker", L.ovTicker)}
+      ${tg("sponsor", L.ovSponsor)}${tg("title", L.ovTitle)}
+      ${tg("autoCeleb", L.ovAutoCeleb)}
+      <h2>${L.ovShowNow}</h2>
+      <div class="ov-grid">${GRAPHICS.map((g) =>
+        `<button class="${act?.id === g.id ? "on" : ""}" data-a="ov-trigger" data-v="${g.id}">
+          <span class="ov-ico">${g.icon}</span>${lang === "bn" ? g.bn : g.en}</button>`).join("")}</div>
+      ${act ? `<p class="note" style="color:var(--gold)">● ${L.ovOn}</p>` : ""}
+      ${field("tickerText", L.ovTickerText)}
+      ${field("titleText", L.ovTitleText)}
+      ${field("sponsor1", L.ovSponsor1)}
+      ${field("sponsor2", L.ovSponsor2)}
+      ${field("commentator", L.ovCommentator)}
+      ${field("venue", L.ovVenue)}
+      <label>${L.ovBall}</label>
+      <div class="seg">${[["tennis", lang === "bn" ? "টেনিস" : "Tennis"],
+        ["leather", lang === "bn" ? "লেদার" : "Leather"],
+        ["other", lang === "bn" ? "অন্য" : "Other"]].map(([k, label]) =>
+        `<button class="${ctrl.ballType === k ? "on" : ""}" data-a="ov-ball" data-v="${k}">${label}</button>`).join("")}</div>
+      <h2>${L.ovPointsEdit}</h2>
+      ${ctrl.points.map((r, i) => `<div class="ov-points">
+        <input data-pt="${i}:team" value="${esc(r.team)}" aria-label="team">
+        <input data-pt="${i}:played" type="number" value="${r.played}" aria-label="played">
+        <input data-pt="${i}:won" type="number" value="${r.won}" aria-label="won">
+        <input data-pt="${i}:pts" type="number" value="${r.pts}" aria-label="pts">
+        <input data-pt="${i}:nrr" value="${esc(r.nrr)}" aria-label="nrr"></div>`).join("")}
+      <p class="note">${lang === "bn" ? "কলাম: টিম · ম্যাচ · জয় · পয়েন্ট · NRR" : "Columns: Team · Played · Won · Pts · NRR"}</p>`;
+  } else if (ovTab === "theme") {
+    body = `<div class="ov-themes">${THEMES.map((th) =>
+      `<button class="${ctrl.theme === th.id ? "on" : ""}" data-a="ov-theme" data-v="${th.id}">
+        <span class="ov-pv">${themePv(th)}
+          <em>${th.pro ? L.pro : L.free}</em></span>
+        <span class="ov-tname">${lang === "bn" ? th.name : th.nameEn}</span></button>`).join("")}</div>
+      <p class="note">${lang === "bn"
+        ? "PRO থিম এখন শুধু চিহ্নিত — লক করা হয়নি, সব থিমই ব্যবহার করা যাবে।"
+        : "PRO themes are only marked for now — nothing is locked, every theme works."}</p>`;
+  } else {
+    const pp = ctrl.powerplay;
+    body = `<div class="ov-row"><span>${L.ovPPOn}</span>
+        <button class="ov-switch ${pp.on ? "on" : ""}" data-a="ov-pp-on" aria-label="${L.ovPPOn}"><i></i></button></div>
+      <label>${L.ovPPOvers}</label>
+      <div class="seg">${[2, 3, 4, 5, 6].map((n) =>
+        `<button class="${pp.overs === n ? "on" : ""}" data-a="ov-pp-overs" data-v="${n}">${n}</button>`).join("")}</div>
+      <label>${L.ovPPType}</label>
+      <div class="seg">${[["mandatory", lang === "bn" ? "বাধ্যতামূলক" : "Mandatory"],
+        ["batting", lang === "bn" ? "ব্যাটিং" : "Batting"],
+        ["bowling", lang === "bn" ? "বোলিং" : "Bowling"]].map(([k, label]) =>
+        `<button class="${pp.type === k ? "on" : ""}" data-a="ov-pp-type" data-v="${k}">${label}</button>`).join("")}</div>
+      <p class="note">${L.ovPPNote}</p>`;
+  }
+  sheet(`📺 ${L.overlay}`, `
+    <div class="seg ov-tabs">
+      <button class="${ovTab === "graphics" ? "on" : ""}" data-a="ov-tab" data-v="graphics">${L.ovGraphics}</button>
+      <button class="${ovTab === "theme" ? "on" : ""}" data-a="ov-tab" data-v="theme">${L.ovTheme}</button>
+      <button class="${ovTab === "pp" ? "on" : ""}" data-a="ov-tab" data-v="pp">${L.ovPP}</button>
+    </div>
+    ${body}
+    <button class="go" data-a="camera">🎥 ${L.cameraPage}</button>
+    <p class="note">${L.ovNote}</p>
+    <button class="pick" style="text-align:center;margin-top:8px" data-a="close">${L.close}</button>`);
+}
+
+
+// ---- ধাপ B: অ্যাপ কাঠামো (Feed/Premium/+/My Cricket/Account) ----
+// ডেটা: field_scorer_v2 (টুর্নামেন্ট/টিম/ম্যাচ তালিকা)। চলতি ম্যাচ আগের মতোই
+// field_scorer_v1-এ থাকে (ক্যামেরা পেজ ও পুরনো ডেটা অক্ষত), v2-তে মিরর হয়।
+const DB_KEY = "field_scorer_v2";
+let db = { tournaments: [], teams: [], matches: [], activeId: null, seq: 1 };
+try { const raw = JSON.parse(localStorage.getItem(DB_KEY)); if (raw?.matches) db = raw; } catch {}
+const saveDb = () => { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch { toast("⚠ Storage full"); } };
+const uid = (p) => `${p}${Date.now().toString(36)}${(db.seq++).toString(36)}`;
+
+const S = {
+  bn: { feed: "Feed", premium: "Premium", myCricket: "My Cricket", account: "Account",
+    liveNow: "লাইভ ম্যাচ", myLive: "আমার লাইভ ম্যাচ", quickActions: "Quick Actions",
+    tournaments: "টুর্নামেন্ট", recent: "সাম্প্রতিক ম্যাচ", noMatches: "এখনো কোনো ম্যাচ নাই — + চেপে শুরু করুন",
+    noTournaments: "এখনো কোনো টুর্নামেন্ট নাই", localNote: "Guest মোডে এই ফোনের ম্যাচ; লগইন করলে পাবলিক লাইভ + দুই ফোন সিঙ্ক।",
+    quickMatch: "Quick Match", quickMatchSub: "টুর্নামেন্ট ছাড়া, শুধু ২ টিমের নামেই শুরু",
+    tournMatch: "Tournament Match", tournMatchSub: "টুর্নামেন্টের ভেতরে ম্যাচ",
+    createTourn: "Create Tournament", createTournSub: "নতুন টুর্নামেন্ট বানান",
+    createTeam: "Create Team", createTeamSub: "টুর্নামেন্টের ভেতরে টিম",
+    nplMatch: "NPL প্রিসেট ম্যাচ", nplMatchSub: "৩ টিম, ৪৫ প্লেয়ার তৈরি",
+    titleOpt: "ম্যাচের টাইটেল (ঐচ্ছিক)", venue: "ভেন্যু", oversSide: "প্রতি ইনিংসে ওভার",
+    playersSide: "প্রতি টিমে প্লেয়ার", ballType: "বলের ধরন", tennis: "টেনিস", leather: "লেদার", other: "অন্য",
+    teamName: "টিমের নাম *", shortName: "শর্ট নাম", squadOpt: "স্কোয়াড (ঐচ্ছিক, প্রতি লাইনে একজন)",
+    squadNote: "স্কোয়াড না লিখলে প্লেয়ার অটো তৈরি হবে।", presetPick: "প্রিসেট / টুর্নামেন্ট টিম থেকে নিন",
+    none: "— নিজে লিখুন —", startScoring: "🏏 স্কোরিং শুরু করুন", saveUpcoming: "পরে খেলবো (Upcoming সেভ)",
+    needNames: "দুই টিমের নামই লাগবে, আলাদা নাম দিন",
+    matches: "Matches", teams: "Teams", standings: "Standings", searchPh: "টিম / টুর্নামেন্ট খুঁজুন…",
+    live: "LIVE", upcoming: "Upcoming", finished: "শেষ", all: "সব",
+    showInFeed: "Feed-এ লাইভ দেখাও", addMatch: "＋ নতুন ম্যাচ", addTeam: "＋ টিম যোগ করুন",
+    tournName: "টুর্নামেন্টের নাম *", banner: "ব্যানার ছবি (ঐচ্ছিক)", create: "তৈরি করুন",
+    needTournName: "টুর্নামেন্টের নাম লাগবে", needTeamName: "টিমের নাম লাগবে",
+    pickTourn: "টুর্নামেন্ট বাছাই করুন", noTournYet: "আগে একটা টুর্নামেন্ট বানান",
+    players: "প্লেয়ার", played: "ম্যাচ", won: "জয়", lost: "হার", pts: "পয়েন্ট", nrr: "NRR",
+    noStandings: "ম্যাচ শেষ হলে পয়েন্টস টেবিল এখানে আসবে",
+    premiumTitle: "Premium পাস", premiumSub: "প্রফেশনাল ব্রডকাস্ট লুকের জন্য — শীঘ্রই আসছে",
+    freeCol: "Free", proCol: "Premium", comingSoon: "শীঘ্রই আসছে — দাম ঠিক হলে এখানেই জানাবো",
+    notifyMe: "আসলে জানাবেন", language: "ভাষা", themePref: "ওভারলে থিম",
+    exportData: "ডেটা এক্সপোর্ট (JSON)", importData: "ডেটা ইমপোর্ট", wipe: "সব ডেটা মুছে ফেলুন",
+    wipeQ: "সব ম্যাচ, টুর্নামেন্ট আর সেটিংস মুছে যাবে। নিশ্চিত?", yesWipe: "হ্যাঁ, মুছে ফেলুন",
+    imported: "ডেটা ইমপোর্ট হয়েছে", badFile: "ফাইলটা ঠিক নাই",
+    dls: "DLS ক্যালকুলেটর", dlsNote: "সরলীকৃত হিসাব — অফিসিয়াল DLS টেবিল নয়। বৃষ্টির ম্যাচে আনুমানিক টার্গেটের জন্য।",
+    team1Score: "টিম ১-এর স্কোর", oversAvail1: "টিম ১ পেয়েছিল (ওভার)", oversAvail2: "টিম ২ পাবে (ওভার)",
+    oversLeft: "এখন বাকি ওভার (পার স্কোরের জন্য)", wktsLost: "উইকেট পড়েছে",
+    calc: "হিসাব করুন", revisedTarget: "রিভাইজড টার্গেট", parScore: "এখনকার পার স্কোর",
+    applyTarget: "এই টার্গেট ম্যাচে বসান", targetSet: "টার্গেট বসানো হয়েছে",
+    home: "হোম", deleteQ: "মুছে ফেলবেন?", yes: "হ্যাঁ", back: "← ফিরুন",
+    vs: "বনাম", overs: "ওভার", accountNote: "লগইন করলে দুই ফোন সিঙ্ক আর পাবলিক Feed চালু হবে। লগইন ছাড়াও সব চলবে।",
+    version: "Field Scorer — ধাপ C (লগইন + সিঙ্ক)",
+  },
+  en: { feed: "Feed", premium: "Premium", myCricket: "My Cricket", account: "Account",
+    liveNow: "Live matches", myLive: "My live matches", quickActions: "Quick Actions",
+    tournaments: "Tournaments", recent: "Recent matches", noMatches: "No matches yet — tap + to start",
+    noTournaments: "No tournaments yet", localNote: "Guest mode shows this phone's matches; log in for public live + two-phone sync.",
+    quickMatch: "Quick Match", quickMatchSub: "No tournament — just two team names",
+    tournMatch: "Tournament Match", tournMatchSub: "Match inside a tournament",
+    createTourn: "Create Tournament", createTournSub: "Start a new tournament",
+    createTeam: "Create Team", createTeamSub: "Team inside a tournament",
+    nplMatch: "NPL preset match", nplMatchSub: "3 teams, 45 players ready",
+    titleOpt: "Match title (optional)", venue: "Venue", oversSide: "Overs per innings",
+    playersSide: "Players per side", ballType: "Ball type", tennis: "Tennis", leather: "Leather", other: "Other",
+    teamName: "Team name *", shortName: "Short name", squadOpt: "Squad (optional, one per line)",
+    squadNote: "Leave squad blank and players are generated automatically.", presetPick: "Pick preset / tournament team",
+    none: "— type my own —", startScoring: "🏏 Start scoring", saveUpcoming: "Save as upcoming",
+    needNames: "Both team names are required and must differ",
+    matches: "Matches", teams: "Teams", standings: "Standings", searchPh: "Search teams / tournaments…",
+    live: "LIVE", upcoming: "Upcoming", finished: "Finished", all: "All",
+    showInFeed: "Show live in Feed", addMatch: "＋ New match", addTeam: "＋ Add team",
+    tournName: "Tournament name *", banner: "Banner image (optional)", create: "Create",
+    needTournName: "Tournament name is required", needTeamName: "Team name is required",
+    pickTourn: "Select tournament", noTournYet: "Create a tournament first",
+    players: "players", played: "P", won: "W", lost: "L", pts: "Pts", nrr: "NRR",
+    noStandings: "Points table appears after matches finish",
+    premiumTitle: "Premium pass", premiumSub: "For a professional broadcast look — coming soon",
+    freeCol: "Free", proCol: "Premium", comingSoon: "Coming soon — pricing will be announced here",
+    notifyMe: "Notify me", language: "Language", themePref: "Overlay theme",
+    exportData: "Export data (JSON)", importData: "Import data", wipe: "Delete all data",
+    wipeQ: "All matches, tournaments and settings will be deleted. Sure?", yesWipe: "Yes, delete all",
+    imported: "Data imported", badFile: "That file is not valid",
+    dls: "DLS calculator", dlsNote: "Simplified estimate — not the official DLS table. For rain-shortened matches.",
+    team1Score: "Team 1 score", oversAvail1: "Team 1 had (overs)", oversAvail2: "Team 2 gets (overs)",
+    oversLeft: "Overs left now (for par score)", wktsLost: "Wickets lost",
+    calc: "Calculate", revisedTarget: "Revised target", parScore: "Par score now",
+    applyTarget: "Apply this target to the match", targetSet: "Target applied",
+    home: "Home", deleteQ: "Delete this?", yes: "Yes", back: "← Back",
+    vs: "vs", overs: "overs", accountNote: "Log in for two-phone sync and the public feed. Everything also works without login.",
+    version: "Field Scorer — Step C (login + sync)",
+  },
+};
+const sT = () => S[lang];
+const ballLabel = (b) => ({ tennis: sT().tennis, leather: sT().leather, other: sT().other }[b] || b || "");
+
+let view = "feed"; // feed|premium|mycricket|account|scorer|setup|quick|tourn-form|tourn|team-form
+let myTab = "matches", searchQ = "";
+let curTournId = null, tournTab = "matches", tournFilter = "all";
+
+function syncActiveMatch() {
+  if (!config) return;
+  let rec = db.matches.find((m) => m.id === db.activeId);
+  if (!rec) {
+    rec = { id: uid("m"), title: "", venue: "", ballType: "leather", tournamentId: null,
+      createdAt: Date.now(), started: true, config, events };
+    db.matches.unshift(rec); db.activeId = rec.id;
+  } else { rec.config = config; rec.events = events; rec.updatedAt = Date.now(); }
+  saveDb();
+}
+function registerMatch(meta, cfg, started = true) {
+  const rec = { id: uid("m"), createdAt: Date.now(), started, config: cfg, events: [], ...meta };
+  db.matches.unshift(rec); db.activeId = rec.id;
+  config = cfg; events = []; tab = "scoring";
+  save(); saveDb();
+  return rec;
+}
+function openMatch(id) {
+  const rec = db.matches.find((m) => m.id === id);
+  if (!rec) return;
+  config = rec.config; events = rec.events || []; db.activeId = id;
+  rec.started = true; saveDb();
+  localStorage.setItem(KEY, JSON.stringify({ config, events }));
+  tab = "scoring"; view = "scorer"; render();
+}
+function matchState(rec) {
+  try { return derive(rec.config, rec.events || []); } catch { return null; }
+}
+function matchStatus(rec, s) {
+  if (s?.phase === "done") return "finished";
+  if (rec.started || (rec.events || []).length) return "live";
+  return "upcoming";
+}
+function inningsLine(rec, s) {
+  if (!s) return "";
+  return s.innings.filter((i) => !i.superOver).map((inn) =>
+    `${esc(rec.config.teams[inn.battingTeam].short || rec.config.teams[inn.battingTeam].name)} ${effectiveTotal(s, inn)}/${inn.wickets} (${oversText(inn.legalBalls)})`
+  ).join(" · ");
+}
+function matchCardHtml(rec) {
+  const L = sT(), s = matchState(rec), st = matchStatus(rec, s);
+  const [a, b] = rec.config.teams;
+  const tourn = db.tournaments.find((x) => x.id === rec.tournamentId);
+  const badge = st === "live" ? `<span class="badge-live">● ${L.live}</span>`
+    : st === "upcoming" ? `<span class="badge-up">${L.upcoming}</span>`
+    : `<span class="badge-done">${L.finished}</span>`;
+  return `<div class="mcard" data-a="open-match" data-v="${rec.id}" role="button" tabindex="0">
+    <div class="mcard-top">${badge}<span class="mcard-meta">${rec.config.overs} ${L.overs}${rec.ballType ? " · " + ballLabel(rec.ballType) : ""}${tourn ? " · " + esc(tourn.name) : ""}</span>
+      <button class="icon-btn" data-a="del-match" data-v="${rec.id}" aria-label="delete">🗑</button></div>
+    <div class="mcard-teams"><span class="tchip" style="background:${a.colors?.primary || "#333"}">${esc((a.short || a.name).slice(0, 10))}</span>
+      <b>${esc(a.name)}</b><span class="vs">${L.vs}</span>
+      <span class="tchip" style="background:${b.colors?.primary || "#333"}">${esc((b.short || b.name).slice(0, 10))}</span>
+      <b>${esc(b.name)}</b></div>
+    ${inningsLine(rec, s) ? `<div class="mcard-score">${inningsLine(rec, s)}</div>` : ""}
+    ${s?.result ? `<div class="mcard-result">🏆 ${esc(s.result)}</div>` : ""}
+    ${rec.title || rec.venue ? `<div class="note">${esc([rec.title, rec.venue].filter(Boolean).join(" · "))}</div>` : ""}
+  </div>`;
+}
+function tournCardHtml(tr) {
+  const ms = db.matches.filter((m) => m.tournamentId === tr.id);
+  const ts = db.teams.filter((x) => x.tournamentId === tr.id);
+  return `<div class="mcard" data-a="tourn-open" data-v="${tr.id}" role="button" tabindex="0">
+    ${tr.banner ? `<img class="tourn-banner" src="${tr.banner}" alt="">` : ""}
+    <div class="mcard-teams"><b>🏆 ${esc(tr.name)}</b></div>
+    <div class="note">${ts.length} ${sT().teams} · ${ms.length} ${sT().matches} · ${tr.overs} ${sT().overs} · ${ballLabel(tr.ballType)}${tr.venue ? " · " + esc(tr.venue) : ""}</div>
+  </div>`;
+}
+function standings(tid) {
+  const rows = new Map();
+  const row = (name) => {
+    const k = name.trim().toLowerCase();
+    if (!rows.has(k)) rows.set(k, { name, p: 0, w: 0, l: 0, pts: 0, rf: 0, bf: 0, ra: 0, ba: 0 });
+    return rows.get(k);
+  };
+  db.teams.filter((x) => x.tournamentId === tid).forEach((x) => row(x.name));
+  for (const rec of db.matches.filter((m) => m.tournamentId === tid)) {
+    const s = matchState(rec);
+    if (!s || s.phase !== "done") continue;
+    const inns = s.innings.filter((i) => !i.superOver);
+    if (inns.length < 2) continue;
+    const quota = rec.config.overs * 6;
+    const sides = inns.map((inn) => {
+      const maxW = Math.min(10, rec.config.teams[inn.battingTeam].players.length - 1);
+      return { team: inn.battingTeam, runs: effectiveTotal(s, inn),
+        balls: inn.wickets >= maxW ? quota : Math.min(inn.legalBalls, quota) };
+    });
+    const r0 = row(rec.config.teams[0].name), r1 = row(rec.config.teams[1].name);
+    r0.p++; r1.p++;
+    for (const sd of sides) {
+      const mine = sd.team === 0 ? r0 : r1, opp = sd.team === 0 ? r1 : r0;
+      mine.rf += sd.runs; mine.bf += sd.balls; opp.ra += sd.runs; opp.ba += sd.balls;
+    }
+    if (s.winner === 0) { r0.w++; r0.pts += 2; r1.l++; }
+    else if (s.winner === 1) { r1.w++; r1.pts += 2; r0.l++; }
+    else { r0.pts += 1; r1.pts += 1; }
+  }
+  return [...rows.values()].map((r) => ({ ...r,
+    nrr: (r.bf ? r.rf / (r.bf / 6) : 0) - (r.ba ? r.ra / (r.ba / 6) : 0) }))
+    .sort((a, b) => b.pts - a.pts || b.nrr - a.nrr || b.w - a.w);
+}
+
+function bottomNavHtml() {
+  const L = sT();
+  const item = (v, icon, label) =>
+    `<button class="${view === v ? "on" : ""}" data-a="nav" data-v="${v}"><span>${icon}</span>${label}</button>`;
+  return `<nav class="bottomnav">
+    ${item("feed", "🏠", L.feed)}${item("premium", "👑", L.premium)}
+    <button class="fab" data-a="plus" aria-label="create">＋</button>
+    ${item("mycricket", "🏏", L.myCricket)}${item("account", "👤", L.account)}
+  </nav>`;
+}
+function shellHtml(content) {
+  return `<div class="shell">${content}</div>${bottomNavHtml()}`;
+}
+function topBarHtml(title) {
+  return `<div class="topbar"><b>${title}</b>
+    <button data-a="lang">${lang === "bn" ? "EN" : "বাং"}</button></div>`;
+}
+
+function feedHtml() {
+  const L = sT();
+  const feedVisible = (rec) => {
+    const tr = db.tournaments.find((x) => x.id === rec.tournamentId);
+    return !tr || tr.showInFeed !== false;
+  };
+  const live = db.matches.filter((m) => matchStatus(m, matchState(m)) === "live" && feedVisible(m));
+  const recent = db.matches.filter((m) => matchStatus(m, matchState(m)) !== "live").slice(0, 6);
+  const tile = (a, icon, label, sub) =>
+    `<button class="tile" data-a="${a}"><span class="tile-ico">${icon}</span><b>${label}</b><small>${sub}</small></button>`;
+  return shellHtml(`${topBarHtml("🏏 " + t().title)}
+  <div class="pad shell-pad">
+    <div class="hero"><div class="hero-t">${lang === "bn" ? "মাঠের ক্রিকেট, লাইভ!" : "Grassroots cricket, live!"}</div>
+      <div class="hero-s">${L.localNote}</div></div>
+    ${publicFeedHtml()}
+    <h2>${L.liveNow}</h2>
+    ${live.length ? live.map(matchCardHtml).join("") : `<p class="note">${L.noMatches}</p>`}
+    <h2>${L.quickActions}</h2>
+    <div class="tiles">
+      ${tile("qa-quick", "⚡", L.quickMatch, L.quickMatchSub)}
+      ${tile("qa-tourn", "🏆", L.createTourn, L.createTournSub)}
+      ${tile("qa-team", "👥", L.createTeam, L.createTeamSub)}
+      ${tile("qa-npl", "🇧🇩", L.nplMatch, L.nplMatchSub)}
+    </div>
+    <h2>${L.tournaments}</h2>
+    ${db.tournaments.length ? db.tournaments.map(tournCardHtml).join("") : `<p class="note">${L.noTournaments}</p>`}
+    ${recent.length ? `<h2>${L.recent}</h2>${recent.map(matchCardHtml).join("")}` : ""}
+  </div>`);
+}
+
+function myCricketHtml() {
+  const L = sT(), q = searchQ.trim().toLowerCase();
+  const matchQ = (txt) => !q || txt.toLowerCase().includes(q);
+  let body = "";
+  if (myTab === "matches") {
+    const list = db.matches.filter((m) => matchQ(
+      [m.title, m.config.teams[0].name, m.config.teams[1].name].join(" ")));
+    body = list.length ? list.map(matchCardHtml).join("") : `<p class="note">${L.noMatches}</p>`;
+  } else if (myTab === "tournaments") {
+    const list = db.tournaments.filter((x) => matchQ(x.name));
+    body = list.length ? list.map(tournCardHtml).join("") : `<p class="note">${L.noTournaments}</p>`;
+  } else {
+    const list = db.teams.filter((x) => matchQ(x.name));
+    body = list.length ? list.map((x) => {
+      const tr = db.tournaments.find((y) => y.id === x.tournamentId);
+      return `<div class="mcard"><div class="mcard-teams">
+        <span class="tchip" style="background:${x.colors?.primary || "#333"}">${esc((x.short || x.name).slice(0, 10))}</span>
+        <b>${esc(x.name)}</b>
+        <button class="icon-btn" data-a="del-team" data-v="${x.id}" aria-label="delete">🗑</button></div>
+        <div class="note">${(x.players || []).length} ${L.players}${tr ? " · " + esc(tr.name) : ""}</div></div>`;
+    }).join("") : `<p class="note">${L.noTournaments}</p>`;
+  }
+  return shellHtml(`${topBarHtml("🏏 " + L.myCricket)}
+  <div class="pad shell-pad">
+    <div class="seg">${[["matches", L.matches], ["tournaments", L.tournaments], ["teams", L.teams]]
+      .map(([v, label]) => `<button class="${myTab === v ? "on" : ""}" data-a="my-tab" data-v="${v}">${label}</button>`).join("")}</div>
+    <input data-search="1" placeholder="${L.searchPh}" value="${esc(searchQ)}" style="margin-top:10px">
+    <div style="margin-top:12px">${body}</div>
+  </div>`);
+}
+
+function premiumHtml() {
+  const L = sT();
+  const rows = lang === "bn" ? [
+    ["বল-বাই-বল স্কোরিং", "✓", "✓"], ["ক্যামেরা ওভারলে + স্কোরবাগ", "✓", "✓"],
+    ["ফ্রি থিম (৬টা)", "✓", "✓"], ["PRO থিম (সব)", "—", "✓"],
+    ["সব ব্রডকাস্ট গ্রাফিক", "✓", "✓"], ["স্পন্সর/টিকার কাস্টমাইজ", "✓", "✓"],
+    ["অগ্রাধিকার সাপোর্ট", "—", "✓"],
+  ] : [
+    ["Ball-by-ball scoring", "✓", "✓"], ["Camera overlay + scorebug", "✓", "✓"],
+    ["Free themes (6)", "✓", "✓"], ["PRO themes (all)", "—", "✓"],
+    ["All broadcast graphics", "✓", "✓"], ["Sponsor/ticker customise", "✓", "✓"],
+    ["Priority support", "—", "✓"],
+  ];
+  return shellHtml(`${topBarHtml("👑 " + L.premium)}
+  <div class="pad shell-pad">
+    <div class="hero hero-pro"><div class="hero-t">👑 ${L.premiumTitle}</div>
+      <div class="hero-s">${L.premiumSub}</div></div>
+    <div class="panel" style="margin:12px 0 0">
+      <div class="row head"><span class="nm"></span><span class="num" style="width:64px">${L.freeCol}</span><span class="num" style="width:64px">${L.proCol}</span></div>
+      ${rows.map(([f, a, b]) => `<div class="row"><span class="nm">${f}</span>
+        <span class="num" style="width:64px">${a}</span><span class="num" style="width:64px;color:var(--gold)"><b>${b}</b></span></div>`).join("")}
+    </div>
+    <p class="note" style="margin-top:14px">${L.comingSoon}</p>
+    <button class="go" data-a="premium-notify">🔔 ${L.notifyMe}</button>
+  </div>`);
+}
+
+function accountHtml() {
+  const L = sT();
+  ctrl = loadCtrl();
+  return shellHtml(`${topBarHtml("👤 " + L.account)}
+  <div class="pad shell-pad">
+    <p class="note">${L.accountNote}</p>
+    ${accountCloudHtml()}
+    <label>${L.language}</label>
+    <div class="seg">
+      <button class="${lang === "bn" ? "on" : ""}" data-a="acc-lang" data-v="bn">বাংলা</button>
+      <button class="${lang === "en" ? "on" : ""}" data-a="acc-lang" data-v="en">English</button></div>
+    <label>${L.themePref}</label>
+    <select data-ch="acc-theme">${THEMES.map((th) =>
+      `<option value="${th.id}" ${ctrl.theme === th.id ? "selected" : ""}>${lang === "bn" ? th.name : th.nameEn}${th.pro ? " (PRO)" : ""}</option>`).join("")}</select>
+    <label>${L.dls}</label>
+    <button class="pick" data-a="dls-open">🌧 ${L.dls}</button>
+    <label>${lang === "bn" ? "ডেটা" : "Data"}</label>
+    <div class="menu">
+      <button data-a="acc-export">⬇ ${L.exportData}</button>
+      <button data-a="acc-import">⬆ ${L.importData}</button>
+      <button data-a="acc-wipe" style="color:#ff9a8c">🗑 ${L.wipe}</button>
+    </div>
+    <input type="file" id="import-file" accept="application/json" hidden>
+    <p class="note" style="margin-top:18px">${L.version}<br>${db.matches.length} ${L.matches} · ${db.tournaments.length} ${L.tournaments} · ${db.teams.length} ${L.teams}</p>
+  </div>`);
+}
+
+// ---- Quick Match form ----
+let qf = null;
+function resetQf(tournamentId = null) {
+  const tr = db.tournaments.find((x) => x.id === tournamentId);
+  qf = { tournamentId, title: "", venue: tr?.venue || "", overs: tr?.overs || 10,
+    players: 11, ballType: tr?.ballType || "tennis", toss: 0, decision: "bat",
+    teams: [{ name: "", short: "", squad: "", preset: "" }, { name: "", short: "", squad: "", preset: "" }] };
+}
+function presetOptions(tournamentId) {
+  const L = sT();
+  const tournTeams = db.teams.filter((x) => x.tournamentId === tournamentId)
+    .map((x) => ({ v: "team:" + x.id, label: x.name }));
+  const npl = NPL_TEAMS.map((x) => ({ v: "npl:" + x.id, label: "NPL · " + x.name }));
+  return [{ v: "", label: L.none }, ...tournTeams, ...npl];
+}
+function quickHtml() {
+  const L = sT(), f = qf;
+  const tr = db.tournaments.find((x) => x.id === f.tournamentId);
+  const chipRow = (vals, cur, action) => `<div class="seg seg-wrap">${vals.map((v) =>
+    `<button class="${cur === v ? "on" : ""}" data-a="${action}" data-v="${v}">${v}</button>`).join("")}</div>`;
+  const teamBlock = (i) => `<div class="form-card"><h2>${i === 0 ? t().team1 : t().team2}</h2>
+    <label>${L.presetPick}</label>
+    <select data-ch="qf-preset" data-w="${i}">${presetOptions(f.tournamentId).map((o) =>
+      `<option value="${o.v}" ${f.teams[i].preset === o.v ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>
+    <label>${L.teamName}</label>
+    <input data-qf="name${i}" value="${esc(f.teams[i].name)}" placeholder="${i === 0 ? "Brothers Warriors" : "Royal Strikers"}">
+    <label>${L.shortName}</label>
+    <input data-qf="short${i}" value="${esc(f.teams[i].short)}" placeholder="${i === 0 ? "BROTHERS" : "ROYAL"}">
+    <label>${L.squadOpt}</label>
+    <textarea data-qf="squad${i}" rows="4" placeholder="${lang === "bn" ? "আবিদ আলী\nএল আই সামাদ" : "Player one\nPlayer two"}">${esc(f.teams[i].squad)}</textarea>
+  </div>`;
+  return shellHtml(`${topBarHtml("⚡ " + (tr ? L.tournMatch : L.quickMatch))}
+  <div class="pad shell-pad">
+    ${tr ? `<p class="note">🏆 ${esc(tr.name)}</p>` : ""}
+    <label>${L.titleOpt}</label><input data-qf="title" value="${esc(f.title)}">
+    <label>${L.venue}</label><input data-qf="venue" value="${esc(f.venue)}">
+    <label>${L.oversSide}</label>
+    ${chipRow([6, 8, 10, 12, 15, 20, 30, 50], f.overs, "qf-overs")}
+    <input type="number" min="1" max="50" value="${f.overs}" data-qf="oversCustom" style="margin-top:6px">
+    <label>${L.playersSide}</label>
+    ${chipRow([5, 6, 7, 8, 9, 10, 11], f.players, "qf-players")}
+    <label>${L.ballType}</label>
+    <div class="seg">${[["tennis", L.tennis], ["leather", L.leather], ["other", L.other]]
+      .map(([v, label]) => `<button class="${f.ballType === v ? "on" : ""}" data-a="qf-ball" data-v="${v}">${label}</button>`).join("")}</div>
+    ${teamBlock(0)}${teamBlock(1)}
+    <p class="note">${L.squadNote}</p>
+    <label>${t().tossWon}</label>
+    <div class="seg">${[0, 1].map((i) =>
+      `<button class="${f.toss === i ? "on" : ""}" data-a="qf-toss" data-v="${i}">${esc(f.teams[i].short || f.teams[i].name || (i === 0 ? t().team1 : t().team2))}</button>`).join("")}</div>
+    <label>${t().decision}</label>
+    <div class="seg">
+      <button class="${f.decision === "bat" ? "on" : ""}" data-a="qf-dec" data-v="bat">${t().bat}</button>
+      <button class="${f.decision === "bowl" ? "on" : ""}" data-a="qf-dec" data-v="bowl">${t().bowl}</button></div>
+    <button class="go" data-a="qf-start">${L.startScoring}</button>
+    <button class="pick" style="text-align:center;margin-top:8px" data-a="qf-upcoming">${L.saveUpcoming}</button>
+    <button class="pick" style="text-align:center" data-a="nav" data-v="feed">${L.back}</button>
+  </div>`);
+}
+function buildQuickTeams() {
+  const colors = [{ primary: "#1f5a39", accent: "#e3c26b" }, { primary: "#4b1d8f", accent: "#ffd21f" }];
+  return qf.teams.map((tm, i) => {
+    const name = tm.name.trim();
+    const short = (tm.short.trim() || name.split(/\s+/).map((w) => w[0]).join("").slice(0, 8)).toUpperCase();
+    let players = tm.squad.split("\n").map((x) => x.trim()).filter(Boolean)
+      .map((n, j) => ({ id: `q${i}-${j}`, name: n, pid: "" }));
+    if (tm.preset.startsWith("npl:")) {
+      const preset = NPL_TEAMS.find((x) => x.id === tm.preset.slice(4));
+      if (preset) players = preset.players.slice(0, Math.max(qf.players, players.length || qf.players))
+        .map((pl, j) => ({ id: `${preset.id}-${j}`, name: pl.name, pid: pl.pid }));
+    }
+    while (players.length < qf.players) {
+      const j = players.length;
+      players.push({ id: `q${i}-${j}`, name: lang === "bn" ? `${short} প্লেয়ার ${j + 1}` : `${short} Player ${j + 1}`, pid: "" });
+    }
+    const preset = tm.preset.startsWith("npl:") ? NPL_TEAMS.find((x) => x.id === tm.preset.slice(4)) : null;
+    return { id: preset?.id || `quick-${i}-${Date.now().toString(36)}`, name, short,
+      colors: preset?.colors || colors[i], players,
+      captainId: players[0]?.id, keeperId: players[1]?.id };
+  });
+}
+function startQuick(upcoming = false) {
+  const [a, b] = qf.teams;
+  if (!a.name.trim() || !b.name.trim() ||
+      a.name.trim().toLowerCase() === b.name.trim().toLowerCase()) return toast(sT().needNames);
+  const teams = buildQuickTeams();
+  const battingFirst = qf.decision === "bat" ? qf.toss : 1 - qf.toss;
+  const cfg = { teams, overs: qf.overs, battingFirst,
+    maxOversPerBowler: Math.max(1, Math.ceil(qf.overs / 5)),
+    toss: { winner: qf.toss, decision: qf.decision } };
+  registerMatch({ title: qf.title.trim(), venue: qf.venue.trim(), ballType: qf.ballType,
+    tournamentId: qf.tournamentId }, cfg, !upcoming);
+  if (upcoming) { view = qf.tournamentId ? "tourn" : "mycricket"; toast(sT().upcoming + " ✓"); }
+  else view = "scorer";
+  render();
+}
+
+// ---- Tournament + Team forms/pages ----
+let tf = null, teamForm = null;
+function tournFormHtml() {
+  const L = sT();
+  return shellHtml(`${topBarHtml("🏆 " + L.createTourn)}
+  <div class="pad shell-pad">
+    <label>${L.tournName}</label><input data-tf="name" value="${esc(tf.name)}" placeholder="NPL Season 15">
+    <label>${L.venue}</label><input data-tf="venue" value="${esc(tf.venue)}">
+    <label>${L.oversSide}</label>
+    <div class="seg seg-wrap">${[6, 8, 10, 12, 15, 20, 30, 50].map((v) =>
+      `<button class="${tf.overs === v ? "on" : ""}" data-a="tf-overs" data-v="${v}">${v}</button>`).join("")}</div>
+    <label>${L.ballType}</label>
+    <div class="seg">${[["tennis", L.tennis], ["leather", L.leather], ["other", L.other]]
+      .map(([v, label]) => `<button class="${tf.ballType === v ? "on" : ""}" data-a="tf-ball" data-v="${v}">${label}</button>`).join("")}</div>
+    <label>${L.banner}</label>
+    <input type="file" accept="image/*" data-ch="tf-banner">
+    ${tf.banner ? `<img class="tourn-banner" src="${tf.banner}" alt="" style="margin-top:8px">` : ""}
+    <button class="go" data-a="tf-create">${L.create}</button>
+    <button class="pick" style="text-align:center;margin-top:8px" data-a="nav" data-v="feed">${L.back}</button>
+  </div>`);
+}
+function teamFormHtml() {
+  const L = sT();
+  const swatches = ["#1f5a39", "#4b1d8f", "#d6336c", "#e8590c", "#0b3d91", "#b91c1c", "#0e7490", "#92400e"];
+  return shellHtml(`${topBarHtml("👥 " + L.createTeam)}
+  <div class="pad shell-pad">
+    ${db.tournaments.length ? `
+    <label>${L.pickTourn}</label>
+    <select data-ch="teamf-tourn">${db.tournaments.map((x) =>
+      `<option value="${x.id}" ${teamForm.tournamentId === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+    <label>${L.teamName}</label><input data-teamf="name" value="${esc(teamForm.name)}">
+    <label>${L.shortName}</label><input data-teamf="short" value="${esc(teamForm.short)}">
+    <label>${lang === "bn" ? "টিমের রং" : "Team colour"}</label>
+    <div class="seg">${swatches.map((c) =>
+      `<button class="${teamForm.color === c ? "on" : ""}" data-a="teamf-color" data-v="${c}" style="background:${c};min-height:44px" aria-label="${c}"></button>`).join("")}</div>
+    <label>${L.squadOpt}</label>
+    <textarea data-teamf="squad" rows="6">${esc(teamForm.squad)}</textarea>
+    <p class="note">${L.squadNote}</p>
+    <button class="go" data-a="teamf-create">${L.create}</button>`
+    : `<p class="note">${L.noTournYet}</p>
+       <button class="go" data-a="qa-tourn">${L.createTourn}</button>`}
+    <button class="pick" style="text-align:center;margin-top:8px" data-a="nav" data-v="feed">${L.back}</button>
+  </div>`);
+}
+function tournHtml() {
+  const L = sT();
+  const tr = db.tournaments.find((x) => x.id === curTournId);
+  if (!tr) { view = "feed"; return feedHtml(); }
+  let body = "";
+  if (tournTab === "matches") {
+    const list = db.matches.filter((m) => m.tournamentId === tr.id)
+      .filter((m) => tournFilter === "all" || matchStatus(m, matchState(m)) === tournFilter);
+    body = `<div class="seg seg-wrap" style="margin-bottom:10px">${[["all", L.all], ["live", L.live],
+      ["upcoming", L.upcoming], ["finished", L.finished]]
+      .map(([v, label]) => `<button class="${tournFilter === v ? "on" : ""}" data-a="tourn-filter" data-v="${v}">${label}</button>`).join("")}</div>
+      ${list.length ? list.map(matchCardHtml).join("") : `<p class="note">${L.noMatches}</p>`}
+      <button class="go" data-a="tourn-add-match">${L.addMatch}</button>`;
+  } else if (tournTab === "teams") {
+    const list = db.teams.filter((x) => x.tournamentId === tr.id);
+    body = `${list.length ? list.map((x) => `<div class="mcard"><div class="mcard-teams">
+        <span class="tchip" style="background:${x.colors?.primary || "#333"}">${esc((x.short || x.name).slice(0, 10))}</span>
+        <b>${esc(x.name)}</b>
+        <button class="icon-btn" data-a="del-team" data-v="${x.id}" aria-label="delete">🗑</button></div>
+        <div class="note">${(x.players || []).length} ${L.players}${(x.players || []).length ? ": " + esc(x.players.map((p) => p.name).join(", ")) : ""}</div></div>`).join("")
+      : `<p class="note">${L.noTournaments}</p>`}
+      <button class="go" data-a="tourn-add-team">${L.addTeam}</button>`;
+  } else {
+    const rows = standings(tr.id);
+    body = rows.some((r) => r.p > 0) ? `<div class="panel" style="margin:0">
+      <div class="row head"><span class="nm">${sT().teams}</span><span class="num">${L.played}</span>
+        <span class="num">${L.won}</span><span class="num">${L.lost}</span>
+        <span class="num">${L.pts}</span><span class="num" style="width:64px">${L.nrr}</span></div>
+      ${rows.map((r, i) => `<div class="row ${i === 0 ? "on" : ""}"><span class="nm">${i + 1}. ${esc(r.name)}</span>
+        <span class="num">${r.p}</span><span class="num">${r.w}</span><span class="num">${r.l}</span>
+        <span class="num"><b>${r.pts}</b></span>
+        <span class="num" style="width:64px">${r.nrr >= 0 ? "+" : ""}${r.nrr.toFixed(3)}</span></div>`).join("")}
+      </div>` : `<p class="note">${L.noStandings}</p>`;
+  }
+  return shellHtml(`${topBarHtml("🏆 " + esc(tr.name))}
+  <div class="pad shell-pad">
+    ${tr.banner ? `<img class="tourn-banner" src="${tr.banner}" alt="">` : ""}
+    <p class="note">${tr.overs} ${L.overs} · ${ballLabel(tr.ballType)}${tr.venue ? " · " + esc(tr.venue) : ""}</p>
+    <div class="ov-row"><span>${L.showInFeed}</span>
+      <button class="ov-switch ${tr.showInFeed !== false ? "on" : ""}" data-a="tourn-feed-toggle" aria-label="${L.showInFeed}"><i></i></button></div>
+    <div class="seg" style="margin:10px 0">${[["matches", L.matches], ["teams", L.teams], ["standings", L.standings]]
+      .map(([v, label]) => `<button class="${tournTab === v ? "on" : ""}" data-a="tourn-tab" data-v="${v}">${label}</button>`).join("")}</div>
+    ${body}
+    <button class="pick" style="text-align:center;margin-top:12px" data-a="nav" data-v="mycricket">${L.back}</button>
+  </div>`);
+}
+
+// ---- DLS (সরলীকৃত) ----
+let dls = { score1: "", overs1: 20, overs2: 12, oversLeft: 6, wkts: 3, result: null };
+function dlsResource(oversLeft, wktsLost) {
+  const base = 100 * (1 - Math.exp(-Math.max(0, oversLeft) / 28)) / (1 - Math.exp(-50 / 28));
+  const wicketFactor = [1, .93, .85, .75, .63, .5, .37, .25, .15, .07, 0][Math.min(10, Math.max(0, wktsLost))];
+  return base * wicketFactor;
+}
+function dlsSheet() {
+  const L = sT();
+  const field = (k, label, min, max) => `<label>${label}</label>
+    <input type="number" min="${min}" max="${max}" data-dls="${k}" value="${dls[k]}">`;
+  sheet("🌧 " + L.dls, `
+    ${field("score1", L.team1Score, 0, 999)}
+    ${field("overs1", L.oversAvail1, 1, 50)}
+    ${field("overs2", L.oversAvail2, 1, 50)}
+    ${field("oversLeft", L.oversLeft, 0, 50)}
+    ${field("wkts", L.wktsLost, 0, 10)}
+    <button class="go" data-a="dls-calc">${L.calc}</button>
+    ${dls.result ? `<div class="result" style="margin:14px 0 0">${L.revisedTarget}: ${dls.result.target}<br>
+      <small>${L.parScore}: ${dls.result.par}</small></div>
+      ${config ? `<button class="go" data-a="dls-apply">🎯 ${L.applyTarget} (${dls.result.target})</button>` : ""}` : ""}
+    <p class="note">${L.dlsNote}</p>
+    <button class="pick" style="text-align:center;margin-top:8px" data-a="close">${t().close}</button>`);
+}
+function plusSheet() {
+  const L = sT();
+  const item = (a, icon, label, sub) =>
+    `<button class="plus-item" data-a="${a}"><span class="tile-ico">${icon}</span><span><b>${label}</b><br><small>${sub}</small></span></button>`;
+  sheet("＋ " + (lang === "bn" ? "তৈরি করুন" : "Create"), `<div class="menu">
+    ${item("qa-quick", "⚡", L.quickMatch, L.quickMatchSub)}
+    ${item("qa-tourn-match", "🏏", L.tournMatch, L.tournMatchSub)}
+    ${item("qa-tourn", "🏆", L.createTourn, L.createTournSub)}
+    ${item("qa-team", "👥", L.createTeam, L.createTeamSub)}
+    <button class="pick" style="text-align:center" data-a="close">${t().close}</button></div>`);
+}
+function confirmSheet(msg, action, v) {
+  sheet(msg, `<button class="go" style="background:var(--red);color:#fff" data-a="${action}" data-v="${v || ""}">${sT().yes}</button>
+    <button class="pick" style="text-align:center;margin-top:8px" data-a="close">${t().close}</button>`);
+}
+
+
+// ---- ধাপ C: লগইন + দুই ফোন সিঙ্ক + পাবলিক Feed ----
+const C = {
+  bn: { guest: "Guest মোড — লগইন ছাড়া সব ফিচার এই ফোনেই চলবে।",
+    login: "লগইন", google: "Google দিয়ে লগইন", email: "ইমেইল", password: "পাসওয়ার্ড",
+    emailLogin: "ইমেইলে লগইন", emailCreate: "নতুন অ্যাকাউন্ট বানান", signOut: "সাইন আউট",
+    plan: "প্ল্যান", freePlan: "Free", loggedIn: "লগইন করা আছে",
+    apiKeyNote: "Firebase apiKey একবার বসান (Scrick repo-র firebase-applet-config.json থেকে)। এটা পাবলিক আইডেন্টিফায়ার, গোপন নয় — এই ফোনেই সেভ থাকবে।",
+    apiKeySave: "apiKey সেভ করুন", apiKeySet: "apiKey বসানো আছে ✓",
+    sync: "দুই ফোন সিঙ্ক (Room)", roomNote: "লগইন করে Room চালু করলে স্কোর + ওভারলে কন্ট্রোল ক্লাউডে যাবে। ক্যামেরা ফোনে camera.html খুলে এই ৮ সংখ্যার কোড বসালেই লাইভ স্কোর আসবে। দর্শক লিংকও একই কোডে।",
+    roomOn: "Room চালু করুন", roomOff: "Room বন্ধ করুন", roomCode: "Room কোড",
+    copyCam: "ক্যামেরা লিংক কপি", copyView: "দর্শক লিংক কপি", needLogin: "আগে লগইন করুন",
+    needMatch: "আগে একটা ম্যাচ শুরু করুন", copied2: "লিংক কপি হয়েছে",
+    stOnline: "🟢 সিঙ্ক চলছে", stOffline: "🟡 অফলাইন — নেট ফিরলে পাঠাবে", stError: "🔴 সিঙ্ক ব্যর্থ — আবার চেষ্টা হবে", stOff: "⚪ সিঙ্ক বন্ধ",
+    pending: "অপেক্ষমাণ", publicFeed: "পাবলিক লাইভ (ক্লাউড)", feedLoginNote: "লগইন করলে পাবলিক লাইভ ম্যাচ এখানে আসবে।",
+    feedEmpty: "এখন পাবলিক লাইভ ম্যাচ নাই", feedErr: "পাবলিক Feed এখন পড়া যাচ্ছে না (Firestore rules আপডেট বাকি)। নিজের ম্যাচ নিচে আছে।",
+    viewer: "দর্শক", liveTab: "Live", cardTab: "Scorecard", infoTab: "Info",
+    waiting: "ম্যাচের ডেটার অপেক্ষায়… কোড ঠিক আছে কিনা দেখুন।", roleNote: "দর্শক মোড — শুধু দেখা যাবে, স্কোর বদলানো যাবে না।",
+    loginFail: "লগইন হয়নি", noKey: "আগে apiKey বসান (Account পেজে)" },
+  en: { guest: "Guest mode — everything works on this phone without login.",
+    login: "Login", google: "Continue with Google", email: "Email", password: "Password",
+    emailLogin: "Log in with email", emailCreate: "Create account", signOut: "Sign out",
+    plan: "Plan", freePlan: "Free", loggedIn: "Logged in",
+    apiKeyNote: "Paste the Firebase apiKey once (from firebase-applet-config.json in the Scrick repo). It is a public identifier, not a secret — saved on this phone only.",
+    apiKeySave: "Save apiKey", apiKeySet: "apiKey saved ✓",
+    sync: "Two-phone sync (Room)", roomNote: "Log in and turn the Room on to send score + overlay control to the cloud. On the camera phone open camera.html and enter this 8-digit code. The viewer link uses the same code.",
+    roomOn: "Turn Room on", roomOff: "Turn Room off", roomCode: "Room code",
+    copyCam: "Copy camera link", copyView: "Copy viewer link", needLogin: "Log in first",
+    needMatch: "Start a match first", copied2: "Link copied",
+    stOnline: "🟢 Syncing", stOffline: "🟡 Offline — will send when back", stError: "🔴 Sync failed — will retry", stOff: "⚪ Sync off",
+    pending: "pending", publicFeed: "Public live (cloud)", feedLoginNote: "Log in to see public live matches here.",
+    feedEmpty: "No public live matches now", feedErr: "Public feed cannot be read yet (Firestore rules update pending). Your matches are below.",
+    viewer: "Viewer", liveTab: "Live", cardTab: "Scorecard", infoTab: "Info",
+    waiting: "Waiting for match data… check the code.", roleNote: "Viewer mode — read only, scoring is locked.",
+    loginFail: "Login failed", noKey: "Paste the apiKey first (Account page)" },
+};
+const cT = () => C[lang];
+let cloudUser = null, syncStat = { state: "off", pending: 0 };
+let room = null;
+try { room = JSON.parse(localStorage.getItem("fs-room")); } catch {}
+const saveRoom = () => room ? localStorage.setItem("fs-room", JSON.stringify(room))
+                            : localStorage.removeItem("fs-room");
+let publicRooms = null, publicErr = false;
+let viewerRoom = null, viewerData = null, viewerTab = "live", viewerUnsub = null;
+
+function roomPayload() {
+  const rec = db.matches.find((m) => m.id === db.activeId);
+  const s = config ? state() : null;
+  return { v: 1, kind: "field-scorer",
+    match: config ? { config, events } : null,
+    ctrl: loadCtrl(),
+    meta: { title: rec?.title || "", venue: rec?.venue || "",
+      ballType: rec?.ballType || "", tournamentId: rec?.tournamentId || null,
+      teams: config ? config.teams.map((x) => x.name) : [],
+      status: s ? (s.phase === "done" ? "finished" : "live") : "upcoming",
+      result: s?.result || "", updatedAt: Date.now() } };
+}
+let publishTimer = null;
+function queuePublish() {
+  if (!room?.on || !cloudUser || !config) return;
+  clearTimeout(publishTimer);
+  publishTimer = setTimeout(() => {
+    publishRoom(room.code, roomPayload(), true).catch(() => {});
+  }, 600);
+}
+function syncBadgeHtml() {
+  const L = cT();
+  const txt = { online: L.stOnline, offline: L.stOffline, error: L.stError, off: L.stOff }[syncStat.state];
+  return `<p class="note">${txt}${syncStat.pending ? ` · ${syncStat.pending} ${L.pending}` : ""}</p>`;
+}
+function accountCloudHtml() {
+  const L = cT();
+  let h = `<label>${L.login}</label>`;
+  if (cloudUser) {
+    h += `<div class="panel" style="margin:0"><div class="row"><span class="nm">👤 ${esc(cloudUser.displayName || cloudUser.email || "")}<br><small>${esc(cloudUser.email || "")}</small></span>
+      <span class="num" style="width:auto">${L.plan}: <b>${L.freePlan}</b></span></div></div>
+      <button class="pick" data-a="cloud-signout" style="margin-top:8px">${L.signOut}</button>`;
+  } else {
+    h += `<p class="note">${L.guest}</p>
+      <button class="go" data-a="cloud-google">🔐 ${L.google}</button>
+      <input id="cl-email" type="email" placeholder="${L.email}" autocomplete="email" style="margin-top:10px">
+      <input id="cl-pass" type="password" placeholder="${L.password}" autocomplete="current-password" style="margin-top:8px">
+      <div class="seg" style="margin-top:8px">
+        <button data-a="cloud-email">${L.emailLogin}</button>
+        <button data-a="cloud-email-create">${L.emailCreate}</button></div>`;
+  }
+  if (!cloudConfigured()) {
+    h += `<label>Firebase apiKey</label><p class="note">${L.apiKeyNote}</p>
+      <input id="cl-apikey" placeholder="AIza…" autocomplete="off">
+      <button class="pick" data-a="cloud-apikey" style="margin-top:8px">${L.apiKeySave}</button>`;
+  } else h += `<p class="note">${L.apiKeySet}</p>`;
+  h += `<label>${L.sync}</label><p class="note">${L.roomNote}</p>${syncBadgeHtml()}`;
+  if (room?.on) {
+    h += `<div class="result" style="margin:8px 0">${L.roomCode}: ${room.code}</div>
+      <div class="seg"><button data-a="room-copy-cam">🎥 ${L.copyCam}</button>
+      <button data-a="room-copy-view">👀 ${L.copyView}</button></div>
+      <button class="pick" data-a="room-off" style="margin-top:8px;color:#ff9a8c">${L.roomOff}</button>`;
+  } else {
+    h += `<button class="go" data-a="room-on">📡 ${L.roomOn}</button>`;
+  }
+  return h;
+}
+function publicFeedHtml() {
+  const L = cT();
+  let body;
+  if (!cloudUser) body = `<p class="note">${L.feedLoginNote}</p>`;
+  else if (publicErr) body = `<p class="note">${L.feedErr}</p>`;
+  else if (!publicRooms) body = `<p class="note">…</p>`;
+  else if (!publicRooms.length) body = `<p class="note">${L.feedEmpty}</p>`;
+  else body = publicRooms.map((r) => {
+    const m = r.payload.meta || {};
+    return `<div class="mcard" data-a="open-viewer" data-v="${r.roomId}" role="button" tabindex="0">
+      <div class="mcard-top"><span class="badge-live">● ${sT().live}</span>
+      <span class="mcard-meta">${esc(m.title || m.venue || "")}</span></div>
+      <div class="mcard-teams"><b>${esc((m.teams || []).join(" " + sT().vs + " "))}</b></div>
+      ${m.result ? `<div class="mcard-result">🏆 ${esc(m.result)}</div>` : ""}</div>`;
+  }).join("");
+  return `<h2>${L.publicFeed}</h2>${body}`;
+}
+async function refreshPublicFeed() {
+  if (!cloudUser || !cloudConfigured()) return;
+  try { publicRooms = await listPublicRooms(); publicErr = false; }
+  catch { publicErr = true; publicRooms = null; }
+  if (view === "feed") render();
+}
+function viewerHtml() {
+  const L = cT();
+  const head = `${topBarHtml("👀 " + L.viewer + (viewerRoom ? " · " + viewerRoom : ""))}`;
+  if (!viewerData?.payload?.match) {
+    return shellHtml(`${head}<div class="pad shell-pad"><p class="note">${L.waiting}</p>
+      ${!cloudConfigured() ? `<p class="note">${L.noKey}</p>` : ""}
+      <button class="pick" data-a="nav" data-v="feed">${sT().back}</button></div>`);
+  }
+  const { config: vc, events: ve } = viewerData.payload.match;
+  const meta = viewerData.payload.meta || {};
+  let vs = null;
+  try { vs = derive(vc, ve || []); } catch {}
+  const seg = `<div class="seg">${[["live", L.liveTab], ["card", L.cardTab], ["info", L.infoTab]]
+    .map(([v, label]) => `<button class="${viewerTab === v ? "on" : ""}" data-a="viewer-tab" data-v="${v}">${label}</button>`).join("")}</div>`;
+  let body = "";
+  if (viewerTab === "info" || !vs) {
+    body = `<div class="panel" style="margin:12px 0 0">
+      <div class="row"><span class="nm">${esc(vc.teams[0].name)} ${sT().vs} ${esc(vc.teams[1].name)}</span></div>
+      <div class="row"><span class="nm">${vc.overs} ${sT().overs}${meta.venue ? " · " + esc(meta.venue) : ""}${meta.title ? " · " + esc(meta.title) : ""}</span></div>
+      ${vs?.result ? `<div class="row"><span class="nm">🏆 ${esc(vs.result)}</span></div>` : ""}
+      </div><p class="note">${L.roleNote}</p>`;
+  } else {
+    const rec = { config: vc, events: ve || [] };
+    const inn = vs.innings[vs.innings.length - 1];
+    const batTeam = vc.teams[inn.battingTeam];
+    const nameOf = (id) => vc.teams.flatMap((x) => x.players).find((p) => p.id === id)?.name || "";
+    const batRows = Object.entries(inn.batters).map(([id, b]) =>
+      `<div class="row"><span class="nm">${esc(nameOf(id))}${id === inn.strikerId ? " *" : ""}</span>
+       <span class="num" style="width:auto">${b.runs} (${b.balls})</span></div>`).join("");
+    const bowlRows = Object.entries(inn.bowlers).map(([id, b]) =>
+      `<div class="row"><span class="nm">${esc(nameOf(id))}</span>
+       <span class="num" style="width:auto">${oversText(b.legalBalls)}-${b.maidens}-${b.runs}-${b.wickets}</span></div>`).join("");
+    body = `<div class="hero" style="margin-top:12px"><div class="hero-t">${esc(batTeam.short || batTeam.name)} ${effectiveTotal(vs, inn)}/${inn.wickets} (${oversText(inn.legalBalls)})</div>
+      <div class="hero-s">${esc(inningsLine(rec, vs))}${vs.result ? " · 🏆 " + esc(vs.result) : ""}</div></div>
+      ${viewerTab === "live" ? `<div class="panel" style="margin:12px 0 0">${batRows || ""}</div>` :
+        `<h2>${t().batting}</h2><div class="panel" style="margin:0">${batRows}</div>
+         <h2>${t().bowler}</h2><div class="panel" style="margin:0">${bowlRows}</div>`}
+      <p class="note">${L.roleNote}</p>`;
+  }
+  return shellHtml(`${head}<div class="pad shell-pad">${seg}${body}
+    <button class="pick" data-a="nav" data-v="feed" style="margin-top:10px">${sT().back}</button></div>`);
+}
+async function openViewer(code) {
+  viewerRoom = code; viewerData = null; viewerTab = "live"; view = "viewer"; render();
+  if (viewerUnsub) { try { viewerUnsub(); } catch {} viewerUnsub = null; }
+  try {
+    viewerUnsub = await subscribeRoom(code, (d) => {
+      viewerData = d;
+      if (view === "viewer") render();
+    }, () => {});
+  } catch { /* apiKey না থাকলে waiting স্ক্রিনে নোট দেখাবে */ }
+}
+
 // ---- render + actions ----
 function render() {
   closeSheet();
-  if (!config) { $("#app").innerHTML = setupHtml(); return; }
-  const s = state();
-  $("#app").innerHTML = tab === "card" ? scorecardHtml(s) : scoringHtml(s);
-  maybePrompt(s);
+  if (view === "scorer") {
+    if (!config) { view = "feed"; }
+    else {
+      const s = state();
+      $("#app").innerHTML = tab === "card" ? scorecardHtml(s) : scoringHtml(s);
+      maybePrompt(s);
+      return;
+    }
+  }
+  $("#app").innerHTML =
+    view === "premium" ? premiumHtml() :
+    view === "mycricket" ? myCricketHtml() :
+    view === "account" ? accountHtml() :
+    view === "setup" ? shellHtml(setupHtml()) :
+    view === "quick" ? quickHtml() :
+    view === "tourn-form" ? tournFormHtml() :
+    view === "team-form" ? teamFormHtml() :
+    view === "tourn" ? tournHtml() :
+    view === "viewer" ? viewerHtml() : feedHtml();
+  window.scrollTo(0, 0);
 }
 
 document.addEventListener("input", (e) => {
+  if (e.target.dataset.ov) { ctrl[e.target.dataset.ov] = e.target.value; saveOv(); return; }
+  if (e.target.dataset.pt) {
+    const [i, k] = e.target.dataset.pt.split(":");
+    ctrl.points[+i][k] = ["played", "won", "pts"].includes(k) ? +e.target.value || 0 : e.target.value;
+    saveOv(); return;
+  }
+  if (e.target.dataset.search) {
+    searchQ = e.target.value;
+    const pos = e.target.selectionStart; render();
+    const el = document.querySelector("[data-search]");
+    el?.focus(); el?.setSelectionRange(pos, pos); return;
+  }
+  if (e.target.dataset.qf) {
+    const k = e.target.dataset.qf;
+    if (k === "oversCustom") qf.overs = Math.max(1, Math.min(50, +e.target.value || 10));
+    else if (/^(name|short|squad)[01]$/.test(k)) qf.teams[+k.slice(-1)][k.slice(0, -1)] = e.target.value;
+    else qf[k] = e.target.value;
+    return;
+  }
+  if (e.target.dataset.tf) { tf[e.target.dataset.tf] = e.target.value; return; }
+  if (e.target.dataset.teamf) { teamForm[e.target.dataset.teamf] = e.target.value; return; }
+  if (e.target.dataset.dls) { dls[e.target.dataset.dls] = +e.target.value || 0; return; }
   const f = e.target.dataset.f;
   if (f === "overs") draft.overs = Math.max(1, Math.min(50, +e.target.value || 16));
   else if (f?.startsWith("captain")) draft.captain[+f.slice(7)] = +e.target.value;
@@ -630,6 +1580,19 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "menu": menuSheet(); break;
+    case "overlay": ctrl = loadCtrl(); overlaySheet(); break;
+    case "ov-tab": ovTab = v; overlaySheet(); break;
+    case "ov-toggle": ctrl.toggles[v] = !ctrl.toggles[v]; saveOv(); overlaySheet(); break;
+    case "ov-trigger": {
+      const act = activeTrigger(ctrl);
+      ctrl.trigger = act?.id === v ? null : { id: v, at: Date.now() };
+      saveOv(); overlaySheet(); break;
+    }
+    case "ov-ball": ctrl.ballType = v; saveOv(); overlaySheet(); break;
+    case "ov-theme": ctrl.theme = v; saveOv(); overlaySheet(); break;
+    case "ov-pp-on": ctrl.powerplay.on = !ctrl.powerplay.on; saveOv(); overlaySheet(); break;
+    case "ov-pp-overs": ctrl.powerplay.overs = +v; saveOv(); overlaySheet(); break;
+    case "ov-pp-type": ctrl.powerplay.type = v; saveOv(); overlaySheet(); break;
     case "close": closeSheet(); break;
     case "camera": location.href = "camera.html"; break;
     case "copy":
@@ -675,9 +1638,143 @@ document.addEventListener("click", (e) => {
     }
     case "end-innings": closeSheet(); push({ type: "end-innings" }); break;
     case "undo": closeSheet(); undo(); break;
+    case "home": view = "feed"; render(); break;
+    case "nav": view = v; render(); break;
+    case "plus": plusSheet(); break;
+    case "qa-quick": resetQf(null); view = "quick"; render(); break;
+    case "qa-tourn-match": {
+      if (!db.tournaments.length) { toast(sT().noTournYet); tf = { name: "", venue: "", overs: 16, ballType: "leather", banner: "" }; view = "tourn-form"; }
+      else { resetQf(db.tournaments[0].id); view = "quick"; }
+      render(); break;
+    }
+    case "qa-tourn": tf = { name: "", venue: "", overs: 16, ballType: "leather", banner: "" }; view = "tourn-form"; render(); break;
+    case "qa-team":
+      teamForm = { tournamentId: curTournId || db.tournaments[0]?.id || null, name: "", short: "", squad: "", color: "#1f5a39" };
+      view = "team-form"; render(); break;
+    case "qa-npl": view = "setup"; render(); break;
+    case "open-match": openMatch(v); break;
+    case "del-match": confirmSheet(sT().deleteQ, "del-match-yes", v); break;
+    case "del-match-yes": {
+      db.matches = db.matches.filter((m) => m.id !== v);
+      if (db.activeId === v) { db.activeId = null; config = null; events = []; localStorage.removeItem(KEY); }
+      saveDb(); render(); break;
+    }
+    case "del-team": confirmSheet(sT().deleteQ, "del-team-yes", v); break;
+    case "del-team-yes": db.teams = db.teams.filter((x) => x.id !== v); saveDb(); render(); break;
+    case "my-tab": myTab = v; render(); break;
+    case "tourn-open": curTournId = v; tournTab = "matches"; tournFilter = "all"; view = "tourn"; render(); break;
+    case "tourn-tab": tournTab = v; render(); break;
+    case "tourn-filter": tournFilter = v; render(); break;
+    case "tourn-feed-toggle": {
+      const tr = db.tournaments.find((x) => x.id === curTournId);
+      if (tr) { tr.showInFeed = tr.showInFeed === false; saveDb(); }
+      render(); break;
+    }
+    case "tourn-add-match": resetQf(curTournId); view = "quick"; render(); break;
+    case "tourn-add-team":
+      teamForm = { tournamentId: curTournId, name: "", short: "", squad: "", color: "#1f5a39" };
+      view = "team-form"; render(); break;
+    case "qf-overs": qf.overs = +v; render(); break;
+    case "qf-players": qf.players = +v; render(); break;
+    case "qf-ball": qf.ballType = v; render(); break;
+    case "qf-toss": qf.toss = +v; render(); break;
+    case "qf-dec": qf.decision = v; render(); break;
+    case "qf-start": startQuick(false); break;
+    case "qf-upcoming": startQuick(true); break;
+    case "tf-overs": tf.overs = +v; render(); break;
+    case "tf-ball": tf.ballType = v; render(); break;
+    case "tf-create": {
+      if (!tf.name.trim()) { toast(sT().needTournName); break; }
+      const tr = { id: uid("t"), name: tf.name.trim(), venue: tf.venue.trim(),
+        overs: tf.overs, ballType: tf.ballType, banner: tf.banner || "", showInFeed: true, createdAt: Date.now() };
+      db.tournaments.unshift(tr); saveDb();
+      curTournId = tr.id; tournTab = "teams"; view = "tourn"; render(); break;
+    }
+    case "teamf-color": teamForm.color = v; render(); break;
+    case "teamf-create": {
+      if (!teamForm.name.trim()) { toast(sT().needTeamName); break; }
+      const squad = teamForm.squad.split("\n").map((x) => x.trim()).filter(Boolean)
+        .map((n, j) => ({ id: `tm-${j}`, name: n, pid: "" }));
+      db.teams.unshift({ id: uid("tm"), tournamentId: teamForm.tournamentId,
+        name: teamForm.name.trim(),
+        short: (teamForm.short.trim() || teamForm.name.trim().slice(0, 8)).toUpperCase(),
+        colors: { primary: teamForm.color, accent: "#e3c26b" }, players: squad });
+      saveDb();
+      curTournId = teamForm.tournamentId; tournTab = "teams"; view = "tourn"; render(); break;
+    }
+    case "premium-notify": toast(sT().comingSoon); break;
+    case "acc-lang":
+      lang = v; localStorage.setItem("field_scorer_lang", lang); render(); break;
+    case "acc-export": {
+      const data = JSON.stringify({ app: "field-scorer", version: 2, exportedAt: new Date().toISOString(),
+        db, active: config ? { config, events } : null,
+        lang, overlay: localStorage.getItem("fs-overlay-ctrl") }, null, 2);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+      a.download = "field-scorer-backup.json"; a.click();
+      URL.revokeObjectURL(a.href); break;
+    }
+    case "acc-import": $("#import-file")?.click(); break;
+    case "acc-wipe": confirmSheet(sT().wipeQ, "wipe-yes", ""); break;
+    case "wipe-yes":
+      ["field_scorer_v1", "field_scorer_v2", "fs-overlay-ctrl"].forEach((k) => localStorage.removeItem(k));
+      db = { tournaments: [], teams: [], matches: [], activeId: null, seq: 1 };
+      config = null; events = []; view = "feed"; render(); break;
+    case "dls-open": dlsSheet(); break;
+    case "dls-calc": {
+      const r1 = dlsResource(dls.overs1, 0), r2 = dlsResource(dls.overs2, 0);
+      const target = Math.floor((+dls.score1 || 0) * r2 / r1) + 1;
+      const rLeft = dlsResource(dls.oversLeft, dls.wkts);
+      const par = Math.max(0, Math.round(target - 1 - ((+dls.score1 || 0) * rLeft / r1)));
+      dls.result = { target, par }; dlsSheet(); break;
+    }
+    case "dls-apply":
+      if (config && dls.result) { closeSheet(); push({ type: "revise-target", target: dls.result.target }); toast(sT().targetSet); }
+      break;
+
+    case "cloud-google":
+      if (!cloudConfigured()) { toast(cT().noKey); break; }
+      signInGoogle().then(() => { toast("✓ " + cT().loggedIn); render(); refreshPublicFeed(); })
+        .catch((e) => toast(cT().loginFail + ": " + (e.code || e.message)));
+      break;
+    case "cloud-email": case "cloud-email-create": {
+      if (!cloudConfigured()) { toast(cT().noKey); break; }
+      const em = $("#cl-email")?.value.trim(), pw = $("#cl-pass")?.value;
+      if (!em || !pw) { toast(cT().email + " / " + cT().password); break; }
+      signInEmail(em, pw, a === "cloud-email-create")
+        .then(() => { toast("✓ " + cT().loggedIn); render(); refreshPublicFeed(); })
+        .catch((e) => toast(cT().loginFail + ": " + (e.code || e.message)));
+      break;
+    }
+    case "cloud-signout":
+      signOutCloud().then(() => { publicRooms = null; render(); }); break;
+    case "cloud-apikey": {
+      const k = $("#cl-apikey")?.value || "";
+      if (!k.trim()) break;
+      setApiKey(k); toast("✓"); location.reload(); break;
+    }
+    case "room-on": {
+      if (!cloudConfigured()) { toast(cT().noKey); break; }
+      if (!cloudUser) { toast(cT().needLogin); break; }
+      if (!config) { toast(cT().needMatch); break; }
+      room = { code: String(Math.floor(10000000 + Math.random() * 90000000)), on: true };
+      saveRoom(); render();
+      publishRoom(room.code, roomPayload(), true)
+        .then(() => toast("📡 " + room.code))
+        .catch((e) => toast(cT().loginFail + ": " + (e.code || e.message)));
+      break;
+    }
+    case "room-off": room = null; saveRoom(); render(); break;
+    case "room-copy-cam": case "room-copy-view": {
+      const link = location.origin + location.pathname.replace(/[^/]*$/, "") +
+        (a === "room-copy-cam" ? "camera.html?room=" : "?match=") + room.code;
+      navigator.clipboard?.writeText(link).then(() => toast(cT().copied2));
+      break;
+    }
+    case "open-viewer": openViewer(v); break;
+    case "viewer-tab": viewerTab = v; render(); break;
     case "new-match":
-      config = null; events = []; localStorage.removeItem(KEY);
-      resetDraftXI(); closeSheet(); render(); break;
+      closeSheet(); view = "feed"; render(); break;
   }
 });
 
@@ -701,4 +1798,74 @@ if (new URLSearchParams(location.search).has("demo") && !config) {
   ];
   save();
 }
+document.addEventListener("change", (e) => {
+  const ch = e.target.dataset.ch;
+  if (ch === "qf-preset") {
+    const i = +e.target.dataset.w, val = e.target.value;
+    qf.teams[i].preset = val;
+    if (val.startsWith("npl:")) {
+      const p = NPL_TEAMS.find((x) => x.id === val.slice(4));
+      if (p) { qf.teams[i].name = p.name; qf.teams[i].short = p.short;
+        qf.teams[i].squad = p.players.map((pl) => pl.name).join("\n"); }
+    } else if (val.startsWith("team:")) {
+      const tm = db.teams.find((x) => x.id === val.slice(5));
+      if (tm) { qf.teams[i].name = tm.name; qf.teams[i].short = tm.short || "";
+        qf.teams[i].squad = (tm.players || []).map((pl) => pl.name).join("\n"); }
+    }
+    render(); return;
+  }
+  if (ch === "teamf-tourn") { teamForm.tournamentId = e.target.value; return; }
+  if (ch === "acc-theme") { ctrl = loadCtrl(); ctrl.theme = e.target.value; saveCtrl(ctrl); toast("✓"); return; }
+  if (ch === "tf-banner") {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 900000) { toast(lang === "bn" ? "ছবিটা বেশি বড় (সর্বোচ্চ ~৯০০KB)" : "Image too large (max ~900KB)"); return; }
+    const reader = new FileReader();
+    reader.onload = () => { tf.banner = reader.result; render(); };
+    reader.readAsDataURL(file);
+    return;
+  }
+  if (e.target.id === "import-file") {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    file.text().then((txt) => {
+      try {
+        const data = JSON.parse(txt);
+        if (!data.db?.matches) throw new Error("bad");
+        db = data.db; saveDb();
+        if (data.active?.config) {
+          config = data.active.config; events = data.active.events || [];
+          localStorage.setItem(KEY, JSON.stringify({ config, events }));
+        }
+        if (data.overlay) localStorage.setItem("fs-overlay-ctrl", data.overlay);
+        toast(sT().imported); view = "feed"; render();
+      } catch { toast(sT().badFile); }
+    });
+  }
+});
+
+// পুরনো চলতি ম্যাচ (v1) v2 তালিকায় মিরর — ডেটা নষ্ট হয় না।
+if (config) syncActiveMatch();
+const qp = new URLSearchParams(location.search);
+if (qp.has("demo")) view = "scorer";
+if (qp.get("view")) view = qp.get("view");
+if (qp.get("mytab")) myTab = qp.get("mytab");
+if (qp.get("tourn") === "first" && db.tournaments[0]) {
+  curTournId = db.tournaments[0].id; view = "tourn";
+  if (qp.get("tournTab")) tournTab = qp.get("tournTab");
+}
+if (view === "quick" && !qf) resetQf(null);
+if (view === "tourn-form" && !tf) tf = { name: "", venue: "", overs: 16, ballType: "leather", banner: "" };
+if (view === "team-form" && !teamForm)
+  teamForm = { tournamentId: db.tournaments[0]?.id || null, name: "", short: "", squad: "", color: "#1f5a39" };
+onAuth((u) => {
+  const was = !!cloudUser;
+  cloudUser = u;
+  if (u && room?.on) queuePublish();
+  if (u && !was) refreshPublicFeed();
+  if (view === "account" || view === "feed") render();
+});
+onSyncStatus((st) => { syncStat = st; if (view === "account") render(); });
 render();
+if (qp.get("match")) openViewer(qp.get("match"));
+if (qp.get("ov")) { ovTab = qp.get("ov"); ctrl = loadCtrl(); overlaySheet(); }

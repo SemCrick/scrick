@@ -51,6 +51,12 @@
     <button id="btnRec" class="rec">⏺ রেকর্ড</button>
     <button id="btnReplay">↩ রিপ্লে (শেষ ১০ সে.)</button>
   </div>
+  <label>দুই ফোন সিঙ্ক — Room কোড (স্কোরার ফোনের Account পেজ থেকে)</label>
+  <div class="row">
+    <input id="inRoom" inputmode="numeric" maxlength="8" placeholder="৮ সংখ্যার কোড" style="flex:2">
+    <button id="btnRoom" style="flex:1">📡 জয়েন</button>
+  </div>
+  <p class="note" id="roomStatus">Room জয়েন করলে অন্য ফোনের স্কোর + ওভারলে কন্ট্রোল এখানে লাইভ আসবে। জয়েন না করলে একই ফোনের স্কোর চলবে।</p>
   <label>টুর্নামেন্টের নাম (উপরে ডানে দেখাবে)</label>
   <input id="inTitle" value="Noshiorpur Premier League • Season 15">
   <label>স্পন্সর ১ (L-corner, বামে নিচে)</label>
@@ -60,6 +66,6 @@
   <p class="note">স্কোর আসে স্কোরার পেজের চলমান ম্যাচ থেকে — একই ফোনে অন্য ট্যাবে স্কোর করলে এখানে নিজে নিজে আপডেট হবে। ৪/৬/উইকেট হলে অ্যানিমেশন উঠবে। Facebook/YouTube-এ লাইভ যেতে ব্রডকাস্ট ভিউ চালু করে Prism/Ogh দিয়ে স্ক্রিন ক্যাপচার করুন — ব্রাউজার থেকে সরাসরি RTMP লাইভ পাঠানো যায় না। রেকর্ড করা ভিডিও ফোনেই ডাউনলোড হবে।</p>
 </div>
 <video id="cam" playsinline muted style="display:none"></video>
-<script type="module" src="camera.js?v=3"></script>
+<script type="module" src="camera.js?v=6"></script>
 </body>
 </html>

@@ -1,0 +1,58 @@
+// প্রস্তাবিত Firestore rules — Boss-এর অনুমোদন ছাড়া Firebase console-এ বসানো হয়নি।
+// বর্তমান rules (SemCrick/scrick repo) ইতিমধ্যে নিরাপদ: rooms/{8-সংখ্যা},
+// owner ছাড়া লেখা বন্ধ, isPublic হলে exact code দিয়ে পড়া যায়, list শুধু owner।
+// ধাপ C-র room sync + দর্শক লিংক বর্তমান rules-এই চলবে।
+// একমাত্র ঘাটতি: পাবলিক Feed তালিকা (list) — নিচের এক লাইনের বদলেই চলবে:
+//
+//   allow list: if resource.data.isPublic == true
+//     || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+//
+// অর্থাৎ শুধু public চিহ্নিত room-গুলো তালিকায় আসবে; private room-এর
+// অস্তিত্বও বাইরের কেউ জানতে পারবে না। payload-এ ব্যক্তিগত ডেটা থাকে না —
+// শুধু ম্যাচের স্কোর/টিম/ওভারলে কন্ট্রোল (owner-এর ইমেইল/নাম নয়)।
+//
+// বসানোর পথ (Boss): Firebase console → Firestore Database (scrick-db) →
+// Rules → উপরের list লাইন বদলে Publish। চাইলে Muse-কে বললেই ধাপে ধাপে
+// দেখিয়ে দেবে; console-এ Muse-এর অ্যাক্সেস নেই।
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() { return request.auth != null; }
+    function isValidRoom(data) {
+      return data.keys().hasAll(['ownerId','isPublic','payload','fxLabel','fxId','senderId','createdAt','updatedAt'])
+        && data.keys().hasOnly(['ownerId','isPublic','payload','fxLabel','fxId','senderId','createdAt','updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.isPublic is bool
+        && data.payload is string && data.payload.size() <= 250000
+        && data.fxLabel is string && data.fxLabel.size() <= 32
+        && data.fxId is string && data.fxId.size() <= 64
+        && data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 32
+        && data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+    match /rooms/{roomId} {
+      allow get: if (resource == null && roomId.matches('^[0-9]{8}$'))
+        || (resource != null
+          && (resource.data.get('isPublic', false) == true
+            || (isAuthenticated() && resource.data.get('ownerId', '') == request.auth.uid)));
+      // ↓ এই লাইনটাই নতুন প্রস্তাব (পাবলিক Feed তালিকার জন্য)
+      allow list: if resource.data.isPublic == true
+        || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+      allow create: if isAuthenticated()
+        && roomId.matches('^[0-9]{8}$')
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidRoom(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource != null
+        && resource.data.ownerId == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId','createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidRoom(request.resource.data);
+      allow delete: if isAuthenticated()
+        && resource != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
