@@ -10,7 +10,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const KEY = "scrick_v1";
 
 const T = {
-  bn: { title: "ফিল্ড স্কোরার", newMatch: "নতুন ম্যাচ", team1: "টিম ১", team2: "টিম ২",
+  bn: { title: "Scrick", newMatch: "নতুন ম্যাচ", team1: "টিম ১", team2: "টিম ২",
     overs: "মোট ওভার", tossWon: "টস জিতেছে", decision: "সিদ্ধান্ত", bat: "ব্যাটিং", bowl: "বোলিং",
     playingXI: "প্লেয়িং XI বাছাই", start: "ম্যাচ শুরু করুন", custom: "নিজের টিম লিখুন",
     customNote: "প্রতি লাইনে একজন প্লেয়ার। প্রথম লাইনে টিমের নাম।",
@@ -198,7 +198,7 @@ function setupHtml() {
     <div class="xi-grid">${tm.players.map((pl, i) =>
       `<button class="${d.xi[which].has(i) ? "on" : ""}" data-a="draft-xi" data-w="${which}" data-v="${i}">${d.xi[which].has(i) ? "✓ " : ""}${esc(pl.name)}${pl.pid ? `<small>${pl.pid}</small>` : ""}</button>`).join("")}</div>`;
   };
-  return `<div class="topbar"><b>🏏 ${L.title}</b>
+  return `<div class="topbar"><b><img class="tlogo" src="brand-logo.png" alt="Scrick"></b>
     <button data-a="lang">${lang === "bn" ? "EN" : "বাং"}</button></div>
   <div class="pad"><h1>${L.newMatch}</h1>
     <div class="seg">
@@ -306,7 +306,7 @@ function scoringHtml(s) {
     <button class="x" data-a="extra" data-v="legbye">LB</button>
     <button class="w" data-a="wicket">W</button>
     <button class="u" data-a="undo">↶ ${L.undo}</button>`;
-  return `<div class="topbar"><button data-a="home" aria-label="home">⌂</button><b>🏏 ${L.title}</b>
+  return `<div class="topbar"><button data-a="home" aria-label="home">⌂</button><b><img class="tlogo" src="brand-logo.png" alt="Scrick"></b>
       <button data-a="lang">${lang === "bn" ? "EN" : "বাং"}</button>
       <button data-a="overlay">📺 ${L.overlay}</button>
       <button data-a="menu">⚙ ${L.menu}</button></div>

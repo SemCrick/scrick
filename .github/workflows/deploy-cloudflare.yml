@@ -32,7 +32,7 @@ jobs:
           mkdir dist-main
           cp -r index.html manifest.json sw.js brand-config.js brand-logo.png broadcast-overlays.js \
             cricket-engine.js cricket-visuals.js firebase-sync.js firebase-applet-config.json \
-            icon-192.png icon-512.png fonts dist-main/
+            icon-192.png icon-512.png maskable-512.png apple-touch-icon.png favicon.ico og.png brand-mark.png fonts dist-main/
       - name: Deploy main app (scrick.pages.dev)
         run: npx -y wrangler@4 pages deploy dist-main --project-name scrick --branch main
       - name: Deploy Scrick Scorer (scrick-scorer.pages.dev)

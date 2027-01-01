@@ -147,7 +147,8 @@ body[data-mode=off] [data-a=golive]{display:none}
 #tb{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--ink);color:#FAFAFA;border-bottom:1px solid var(--ink2)}
 #tm{width:38px;min-height:38px;border-radius:10px;font-size:19px;background:var(--ink2);color:#FAFAFA;padding:0}
 #tbrand{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
-#tlogo{width:28px;height:28px;border-radius:7px;object-fit:cover;flex:0 0 28px}
+#tlogo{height:30px;width:auto;max-width:120px;object-fit:contain;flex:0 0 auto}
+#tbrand #tt2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #tt2{font-size:19px;font-weight:700;color:#FAFAFA;letter-spacing:.3px}
 #tbr{min-height:34px;padding:0 11px;border-radius:8px;font-size:12.5px;font-weight:700;background:var(--pink);color:#fff;white-space:nowrap}
 #tp{font-size:11px;color:#A1A1AA;padding:4px 8px;border-radius:8px;background:var(--ink2);white-space:nowrap}#tp.on{color:#E4E4E7}
@@ -202,7 +203,17 @@ body.ov-mode #app,body.ov-mode #cam,body.ov-mode #dr,body.ov-mode #sh,body.ov-mo
 body.ov-mode #ovwrap{display:flex}
 #ovc{width:100vw;height:100vh;object-fit:contain;display:block;background:transparent}
 </style><link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="Scrick — লাইভ স্পোর্টস স্কোরার ও ব্রডকাস্ট">
+<meta property="og:description" content="লাইভ ক্রিকেট ও ফুটবল স্কোরিং এবং প্রো টিভি ব্রডকাস্ট স্টুডিও">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://scrick.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://scrick.pages.dev/og.png">
 </head><body>
 <div id="app"><div id="tb"><button id="tm" data-a="drawer" aria-label="সেটিংস">⚙</button><div id="tbrand"><img id="tlogo" src="./brand-logo.png" alt="Scrick"><b id="tt2">Scrick</b></div><button id="tbr" data-a="studio">📡 লাইভ লিংক</button><span id="tp"></span></div><div id="hd"></div><div id="bd"></div><div id="nv"></div></div>
 <div id="ovwrap"><canvas id="ovc" width="1280" height="720"></canvas></div>
@@ -930,7 +941,7 @@ const selIn=o=>{const k=`value='${SZ()}'`;return o.replace(k,k+' selected')};
 const fhead=()=>{const s=fsc(),ft=F.ph==4;return `<div class='fh'><div class='tmc'><i class='bdg b0'>${ini(0)}</i><span>${esc(F.tn[0])}</span></div><div class='mid'><div class='sc'>${s[0]}<em>:</em>${s[1]}</div><div class='pill ${F.run?'run':''}' data-a='fclkset' role='button' title='সময় ঠিক করুন'>${ft?'ফুল টাইম · ':''}<b id='fclk'>${fclk()}</b></div><small>${ft?'':PH[F.ph]}</small></div><div class='tmc'><i class='bdg b1'>${ini(1)}</i><span>${esc(F.tn[1])}</span></div></div>`};
 function welcome(){sheet('স্বাগতম! মোড বাছাই করুন',`<p class='note'>শুরুতেই একবার বাছুন। পরে ⚙ সেটিংস থেকে বদলানো যাবে।</p><button class='pk' style='height:auto;padding:14px' data-a='mode' data-v='0'>✈️ <b>বেসিক মোড (অফলাইন)</b><br><small style='float:none;line-height:1.4'>শুধু স্কোরিং। ইন্টারনেট বা ডাটা লাগে না।</small></button><button class='pk' style='height:auto;padding:14px' data-a='mode' data-v='1'>📶 <b>অনলাইন মোড (লাইভ)</b><br><small style='float:none;line-height:1.4'>ক্যামেরা, লাইভ স্ট্রিম ও রেকর্ডিং। ডাটা খরচ হবে।</small></button>`,1)}
 const modeSeg=()=>`<label>মোড</label><div class='seg'><button class='${ONLINE?'':'on'}' data-a='mode' data-v='0'>✈️ বেসিক</button><button class='${ONLINE?'on':''}' data-a='mode' data-v='1'>📶 অনলাইন</button></div>`;
-function topbar(){document.body.dataset.mode=ONLINE?'on':'off';$('#tt2').textContent=BRAND.name||'Scrick';const lg=$('#tlogo');if(lg&&BRAND.logo)lg.src=BRAND.logo;const p=$('#tp');p.textContent=ONLINE?'● অনলাইন':'বেসিক';p.className=ONLINE?'on':''}
+function topbar(){document.body.dataset.mode=ONLINE?'on':'off';$('#tt2').textContent=BRAND.name||'Scrick';const lg=$('#tlogo');if(lg&&(BRAND.wordmark||BRAND.logo))lg.src=BRAND.wordmark||BRAND.logo;const p=$('#tp');p.textContent=ONLINE?'● অনলাইন':'বেসিক';p.className=ONLINE?'on':''}
 function openDr(){$('#dp').innerHTML=`<h3>⚙ ${esc(BRAND.name||'Scrick')} সেটিংস</h3>`+(SPORT=='f'?fmenu():menu()).replace('<h2>মেনু</h2>','');$('#dr').classList.add('o')}
 function closeDr(){$('#dr').classList.remove('o')}
 function fSize(n){F.sz=n;[0,1].forEach(t=>{const p=t?'B':'A',L=F.pl[t].filter((x,i)=>i<n||!/^[AB]\d+$/.test(x));while(L.length<n)L.push(p+(L.length+1));F.pl[t]=L});fsave();fbRender()}

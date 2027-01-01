@@ -1,9 +1,13 @@
-const C = 'scrick-v12';
+const C = 'scrick-v13';
 const CORE_ASSETS = [
   './',
   'index.html',
   'brand-config.js',
   'brand-logo.png',
+  'brand-mark.png',
+  'favicon.ico',
+  'apple-touch-icon.png',
+  'maskable-512.png',
   'firebase-applet-config.json',
   'firebase-sync.js',
   'cricket-engine.js',

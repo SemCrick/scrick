@@ -1,4 +1,4 @@
-# AGENTS — নিজের ফিল্ড স্কোরার
+# AGENTS — Scrick Scorer
 
 পড়ার ক্রম: vault/01-PRD.md → 02-STATE-MACHINE.md → 03-DESIGN-TOKENS.md → 04-STACK.md → 05-SCHEMA.md → 06-PLAN.md
 
