@@ -65,9 +65,9 @@ export const GRAPHICS = [
 
 export const defaultCtrl = () => ({
   toggles: { scorebug: true, ticker: false, sponsor: true, title: true, autoCeleb: true },
-  tickerText: "Noshiorpur Premier League • Season 15 • লাইভ স্কোর দেখুন www.NPL2010.vercel.app",
-  titleText: "Noshiorpur Premier League • Season 15",
-  sponsor1: "Abdullah Al Noman — LIVE STREAM SPONSOR • USA",
+  tickerText: "Scrick Live • লাইভ স্কোর",
+  titleText: "Scrick Live",
+  sponsor1: "",
   sponsor2: "",
   commentator: "এল আই সামাদ — MEDIA MASTERMIND",
   venue: "নশিওরপুর প্রাইমারি স্কুলের পিছনের মাঠ",

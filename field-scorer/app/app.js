@@ -388,9 +388,11 @@ function commentaryHtml(s) {
     let st;
     try { st = derive(config, events.slice(0, i + 1)); } catch { return; }
     const inn = st.innings[st.innings.length - 1];
-    const overNo = Math.floor((inn.legalBalls - (e.type === "ball" && e.extra !== "wide" && e.extra !== "noball" ? 1 : 0)) / 6) + 1;
+    const isLegal = e.type === "ball" && e.extra !== "wide" && e.extra !== "noball";
+    const overNo = Math.floor((inn.legalBalls - (isLegal ? 1 : 0)) / 6) + 1;
+    const ballTxt = isLegal ? `${Math.floor((inn.legalBalls - 1) / 6)}.${(inn.legalBalls - 1) % 6 + 1}` : `${Math.floor(inn.legalBalls / 6)}.${inn.legalBalls % 6}`;
     const label = inn.thisOver[inn.thisOver.length - 1] || (e.type === "dead-ball" ? "DB" : "");
-    rows.push(`<div class="row"><span class="nm">${overNo}.${inn.legalBalls % 6 || (e.type === "ball" && !e.extra ? 6 : inn.legalBalls % 6)} ${esc(label)}</span>
+    rows.push(`<div class="row"><span class="nm">${ballTxt} ${esc(label)}</span>
       <span class="num" style="width:90px"><b>${effectiveTotal(st, inn)}/${inn.wickets}</b></span></div>`);
     const key = `${st.innings.length}-${overNo}`;
     manhattan[key] = effectiveTotal(st, inn);
@@ -765,7 +767,7 @@ const S = {
     applyTarget: "এই টার্গেট ম্যাচে বসান", targetSet: "টার্গেট বসানো হয়েছে",
     home: "হোম", deleteQ: "মুছে ফেলবেন?", yes: "হ্যাঁ", back: "← ফিরুন",
     vs: "বনাম", overs: "ওভার", accountNote: "লগইন করলে দুই ফোন সিঙ্ক আর পাবলিক Feed চালু হবে। লগইন ছাড়াও সব চলবে।",
-    version: "Field Scorer — ধাপ C (লগইন + সিঙ্ক)",
+    version: "Field Scorer",
   },
   en: { feed: "Feed", premium: "Premium", myCricket: "My Cricket", account: "Account",
     liveNow: "Live matches", myLive: "My live matches", quickActions: "Quick Actions",
@@ -1364,7 +1366,7 @@ function accountCloudHtml() {
     h += `<label>Firebase apiKey</label><p class="note">${L.apiKeyNote}</p>
       <input id="cl-apikey" placeholder="AIza…" autocomplete="off">
       <button class="pick" data-a="cloud-apikey" style="margin-top:8px">${L.apiKeySave}</button>`;
-  } else h += `<p class="note">${L.apiKeySet}</p>`;
+  }
   h += `<label>${L.sync}</label><p class="note">${L.roomNote}</p>${syncBadgeHtml()}`;
   if (room?.on) {
     h += `<div class="result" style="margin:8px 0">${L.roomCode}: ${room.code}</div>

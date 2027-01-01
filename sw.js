@@ -1,4 +1,4 @@
-const C = 'scrick-v11';
+const C = 'scrick-v12';
 const CORE_ASSETS = [
   './',
   'index.html',

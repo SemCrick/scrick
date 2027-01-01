@@ -11,7 +11,7 @@
     liveTag: 'SCRICK LIVE',
     tagline: 'লাইভ ক্রিকেট ও ফুটবল স্কোরিং ও টিভি ব্রডকাস্ট স্টুডিও',
     logo: './brand-logo.png',
-    defaultTheme: 'ipl_pro',
+    defaultTheme: 'scrick_pro',
     primaryPink: '#E11D48',
     primaryBlue: '#1E40AF',
     accentCyan: '#1D4ED8',

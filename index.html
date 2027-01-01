@@ -213,7 +213,7 @@ body.ov-mode #ovwrap{display:flex}
 <script src="broadcast-overlays.js"></script>
 <script type="module" src="firebase-sync.js"></script>
 <script>
-const BRAND=window.SCRICK_BRAND||{name:'Scrick',liveTag:'SCRICK LIVE',logo:'./brand-logo.png',defaultTheme:'ipl_pro',syncDb:''};
+const BRAND=window.SCRICK_BRAND||{name:'Scrick',liveTag:'SCRICK LIVE',logo:'./brand-logo.png',defaultTheme:'scrick_pro',syncDb:''};
 const URLP=new URLSearchParams(location.search);
 const OV_MODE=URLP.get('overlay')==='1'||URLP.get('ticker')==='1';
 if(OV_MODE){document.documentElement.classList.add('ov-mode');document.body.classList.add('ov-mode');if(URLP.get('chroma')==='green'){document.documentElement.classList.add('ov-chroma');document.body.classList.add('ov-chroma')}}
@@ -895,7 +895,7 @@ document.addEventListener('change',e=>{const n=e.target.dataset.lg,f=e.target.fi
  const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),m=Math.max(im.width,im.height);c.width=c.height=160;
   const x=c.getContext('2d'),a=im.width/m*140,b=im.height/m*140;x.drawImage(im,80-a/2,80-b/2,a,b);URL.revokeObjectURL(u);LGS[S.tn[+n]]=c.toDataURL('image/png');
   try{localStorage.setItem(LOGO,JSON.stringify(LGS))}catch(er){toast('জায়গা নেই')}designSheet()};im.src=u});
-function designSheet(){const f=SPORT=='f',set=f?FT:TH,key=f?'foot_design':'cricket_design',cur=set[LS(key)]?LS(key):Object.keys(set)[0];
+function designSheet(){const f=SPORT=='f',set=f?FT:TH,key=f?'foot_design':'cricket_design',cur=set[LS(key)]?LS(key):(set[BRAND.defaultTheme]?BRAND.defaultTheme:Object.keys(set)[0]);
  const logos=f?'':[0,1].map(t=>`<label class="pk" style="line-height:48px">🛡 ${esc(S.tn[t])}-এর লোগো দিন<input type="file" accept="image/*" hidden data-lg="${t}"></label>`).join('');
  sheet('🎨 লাইভ থিম (Pro + ক্লাসিক)',logos+Object.keys(set).map(k=>`<button class="pk" style="height:auto;padding:8px;${k==cur?'outline:3px solid var(--gold)':''}" data-a="design" data-v="${k}"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span>${k==cur?'✓ ':''}${set[k].n}</span>${set[k].pro?'<span style="background:var(--ink);color:#fff;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700">★ PRO</span>':''}</div><canvas width="640" height="360" data-pv="${k}" style="width:100%;display:block;border-radius:8px"></canvas></button>`).join('')+'<button class="go" data-a="close">হয়ে গেছে</button>');
  document.querySelectorAll('[data-pv]').forEach(c=>{const g=c.getContext('2d');g.fillStyle='#2a6434';g.fillRect(0,0,640,360);
@@ -1062,7 +1062,7 @@ if(BC){BC.onmessage=e=>{if(e.data&&e.data.d)apply(e.data)}}
 function compactLogos(){try{const s=JSON.stringify(LGS||{});return s.length<160000?LGS:undefined}catch(e){return undefined}}
 const snap=()=>JSON.stringify({
  sp:SPORT,s:S,f:F,
- th:LS('cricket_design')||BRAND.defaultTheme||'ipl_pro',
+ th:LS('cricket_design')||BRAND.defaultTheme||'scrick_pro',
  fth:LS('foot_design')||'dark',
  gfx:gfxMode||'',
  spn:LS('scrick_sponsor')||BRAND.defaultSponsor||'',
@@ -1110,7 +1110,7 @@ function apply(v){
  if(OV_MODE){
   SPORT=URLP.get('sport')||o.sp||'c';
   S=CE.migrateMatch(o.s);CE.recomputeMatch(S);F=o.f||F;
-  ovThemeKey=o.th||BRAND.defaultTheme||'ipl_pro';
+  ovThemeKey=o.th||BRAND.defaultTheme||'scrick_pro';
   ovFootThemeKey=o.fth||'dark';
   gfxMode=o.gfx||'';
   ovSponsor=o.spn||'';
@@ -1249,7 +1249,7 @@ function syncSheet(){const code=room?`<p style='font-size:34px;text-align:center
 function activeOvTheme(){
  const u=URLP.get('theme');
  if(SPORT==='f')return (u&&FT[u])||FT[ovFootThemeKey]||FT[LS('foot_design')]||FT.dark;
- return (u&&TH[u])||TH[ovThemeKey]||TH[LS('cricket_design')]||TH[BRAND.defaultTheme]||TH.ipl_pro||TH.scrick_pro||TH.classic;
+ return (u&&TH[u])||TH[ovThemeKey]||TH[LS('cricket_design')]||TH[BRAND.defaultTheme]||TH.scrick_pro||TH.ipl_pro||TH.classic;
 }
 function drawOverlayFrame(){
  if(!OV_MODE)return;
@@ -1275,7 +1275,7 @@ function startOvAnim(){
 }
 const drOrig=openDr;
 openDr=function(){drOrig();const b=document.createElement('button');b.textContent='📱📱 দুই ফোন সিঙ্ক মোড';b.style.cssText='display:block;width:100%;margin:8px 0;padding:14px;border-radius:10px;background:var(--s);border:1px solid var(--ln)';b.onclick=()=>{closeDr();syncSheet()};$('#dp').querySelector('h3').after(b)};
-{const b=document.createElement('button');b.id='sync';b.style.cssText='display:none;position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(54px + env(safe-area-inset-top,0px));padding:4px 12px;border-radius:14px;border:1px solid #3F3F46;background:rgba(24,24,27,.9);color:#FAFAFA;font-size:11px;white-space:nowrap';b.onclick=broadcastSheet;document.body.appendChild(b)}
+{const b=document.createElement('button');b.id='sync';b.style.cssText='display:none;position:fixed;z-index:4;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:4px 12px;border-radius:14px;border:1px solid #3F3F46;background:rgba(24,24,27,.9);color:#FAFAFA;font-size:11px;white-space:nowrap';b.onclick=broadcastSheet;document.body.appendChild(b)}
 function onCloudReady(){
  if(window.ScrickCloud){
   window.ScrickCloud.onAuth(u=>{
