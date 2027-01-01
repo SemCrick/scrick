@@ -944,7 +944,7 @@ function feedHtml() {
   const recent = db.matches.filter((m) => matchStatus(m, matchState(m)) !== "live").slice(0, 6);
   const tile = (a, icon, label, sub) =>
     `<button class="tile" data-a="${a}"><span class="tile-ico">${icon}</span><b>${label}</b><small>${sub}</small></button>`;
-  return shellHtml(`${topBarHtml("🏏 " + t().title)}
+  return shellHtml(`${topBarHtml('<img class="tlogo" src="brand-logo.png" alt="Scrick">')}
   <div class="pad shell-pad">
     <div class="hero"><div class="hero-t">${lang === "bn" ? "মাঠের ক্রিকেট, লাইভ!" : "Grassroots cricket, live!"}</div>
       <div class="hero-s">${L.localNote}</div></div>
