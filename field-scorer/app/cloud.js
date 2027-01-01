@@ -6,7 +6,7 @@
 // পরিবেশে repo থেকে পড়ার সময় তা redacted এসেছে — তাই Account পেজে একবার
 // বসালে localStorage-এ থাকে; Boss apiKey দিলে এখানে hardcode করা যাবে।
 const FB_CONFIG = {
-  apiKey: "",
+  apiKey: "AIzaSyB0bRNnAHkDkK6Zm88SOSOq61J8OLovzyQ",
   authDomain: "nodal-balancer-hdrm3.firebaseapp.com",
   projectId: "nodal-balancer-hdrm3",
   storageBucket: "nodal-balancer-hdrm3.firebasestorage.app",
